@@ -10,6 +10,10 @@ __pycache__/
 *.py[cod]
 *.pyo
 
+# 维护者本地工具与素材原稿（不随仓库发布）
+scripts/
+assets/source/
+
 # 构建缓存
 .vite/
 frontend/.vite/

@@ -9,7 +9,5 @@
 *.woff2 binary
 *.zip binary
 
-# 发布包（git archive）里不需要的东西
-assets/source/ export-ignore
+# 发布包（git archive）里不需要前端源码
 frontend/ export-ignore
-scripts/ export-ignore

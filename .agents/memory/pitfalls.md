@@ -45,7 +45,7 @@
 - **长串文本要有硬约束**：会话 id 这类不含空格的连续串，`truncate` 之外的容器必须带 `min-w-0`，并且宽度由父级决定（不要用 `w-fit` / `display:table`）。
 - **重启不要清数据目录**：`cookie_secret.bin` 是 cookie 的签名密钥，删了它等于让所有已登录浏览器失效。
   本地调试脚本重启时保留 `plugin_data/`，要清数据请显式写一个单独的 reset 命令。
-- **缩图要分步降采样**：1254px 直接 `resize` 到 32/64 会明显发糊。用 `scripts/gen_brand.py` 里的
+- **缩图要分步降采样**：1254px 直接 `resize` 到 32/64 会明显发糊。用本地 `gen_brand.py` 里的
   `downscale()`（按 2 倍逐级 + LANCZOS + 轻微 UnsharpMask）。小尺寸锐化要更保守，否则出噪点。
 - **favicon 要给足尺寸**：只挂一个 16/32 时，高分屏或书签栏会放大显示而模糊。`index.html` 里挂了
   16/32/48/64/192 与多尺寸 `.ico`，浏览器按 DPI 自选。
@@ -69,6 +69,6 @@
   而不是吐一个空壳 HTML 让用户对着白屏猜。
 - **`_conf_schema.json` 的 type 只有 10 种**：`int / float / bool / string / text / list / file /
   object / template_list / dict`。**没有 `number`**——写 `"type": "number"` 会让插件直接加载失败
-  （面板显示「加载失败插件」）。数字一律用 `int`。`scripts/check_schema.py` 与打包前检查都会拦这个。
+  （面板显示「加载失败插件」）。数字一律用 `int`。本地的 `check_schema.py` 与打包前检查都会拦这个。
 - **原稿放 `assets/source/`、文件名用英文**：中文文件名在 CI、zip 打包和跨平台路径上容易出问题。
   打包发布时可用 `.gitattributes` 的 `export-ignore` 或打包脚本排除 `assets/source/`（约 4MB，运行不需要）。

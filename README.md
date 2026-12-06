@@ -82,9 +82,9 @@ npm run build    # 类型检查 + 构建到 ../web（由插件直接 serve）
 ```bash
 python -m py_compile main.py core/*.py
 python -c "import json;json.load(open('_conf_schema.json',encoding='utf-8'))"
-python scripts/check_schema.py   # 打包前必跑：type 写错插件会加载失败
-python scripts/pack.py           # 生成 dist/astrbot_plugin_webchat_bind-v<版本>.zip
 ```
+
+> 维护脚本（schema 校验、打包、图标生成）不随仓库发布，只在维护者本地使用。
 
 前端技术栈：React 19 + TypeScript + Vite + Tailwind CSS v4 + shadcn/ui + lucide-react。
 主题为中性灰阶（亮/暗两套 token），响应式用 `clamp()` 控制侧栏与内容列宽度。
@@ -100,8 +100,7 @@ core/http_api.py    aiohttp 路由、SSE、静态资源
 core/sse.py         广播与回放环
 frontend/           React 源码
 web/                前端构建产物（随仓库提交，运行时直接 serve）
-scripts/            图标生成、schema 校验、打包
-assets/             logo 与图标原稿
+assets/            logo 与 README 徽章
 .agents/            规则、记忆与工作流（面向维护者）
 ```
 

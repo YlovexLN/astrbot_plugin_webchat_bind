@@ -24,10 +24,11 @@ AstrBot v4.30.2 插件 `astrbot_plugin_webchat_bind`：一个**独立的 Web 聊
 | `core/commands.py` | 内置指令表（只做补全与展示） |
 | `frontend/` | React 19 + Vite 8 + Tailwind v4 + shadcn/ui 源码 |
 | `web/` | 前端构建产物，由 Python 直接 serve |
-| `assets/source/` | 图片原稿：`logo-source.png`（带字样立绘）、`avatar-source.png`（贴纸版），均为原生透明 |
 | `assets/logo.png` | README 顶部展示图（透明，640 宽） |
-| `scripts/gen_brand.py` | 从原稿生成全部图标（PWA / favicon / 市场 logo / README logo） |
+| `assets/badges/` | README 用的本地 SVG 徽章 |
 | `.agents/` | 规则 / 记忆 / 工作流 |
+
+> `scripts/`（schema 校验、打包、图标生成）与图片原稿属于维护者本地工具，不随仓库发布。
 
 ## 硬约束
 
@@ -57,7 +58,7 @@ python -c "import yaml;yaml.safe_load(open('metadata.yaml',encoding='utf-8'))"
 
 Windows 上读文件必须显式 `encoding='utf-8'`。
 
-打包：
+打包（维护者本地）：
 
 ```bash
 python scripts/check_schema.py   # 必跑：类型写错插件会直接加载失败
