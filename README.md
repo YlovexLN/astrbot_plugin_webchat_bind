@@ -46,6 +46,10 @@
    格式：`账号:密码:QQ号:昵称`。QQ 号决定这段对话在记忆插件里算谁。
 4. 浏览器打开 `http://<主机>:6200`，用上面的账号密码登录
 
+> 也可以直接在 AstrBot 的「插件管理 → 从 GitHub 安装」里填本仓库地址
+> （`https://github.com/YlovexLN/astrbot_plugin_webchat_bind`），**无需下载 Release**；
+> 安装时拉取默认分支的最新代码，因此「更新」即得到最新版。
+
 > 密码只在首次启动时从配置读取，之后以 `pbkdf2_hmac('sha256')` 哈希存进
 > `data/plugin_data/astrbot_plugin_webchat_bind/accounts.json`，配置里不再需要保留明文。
 
