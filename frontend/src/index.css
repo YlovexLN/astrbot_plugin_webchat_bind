@@ -1,0 +1,618 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ══════════════════════════════════════════════════════════
+   Pure Neutral — UI Visual Design & Color System v1.0
+   纯中性黑白灰。颜色只做层级，不做装饰。
+   规范见 .agents/rules/design.md；改色请改这里，不要改组件。
+   ══════════════════════════════════════════════════════════ */
+
+/* ── Light ───────────────────────────────────────────────── */
+:root {
+  color-scheme: light;
+  --app-h: 100dvh;
+
+  /* Base：略冷的中性灰，给白卡留出对比 */
+  --background: #f7f7f8;
+  --foreground: #18181b;
+
+  /* Surface */
+  --card: #ffffff;
+  --card-foreground: #18181b;
+  --popover: #ffffff;
+  --popover-foreground: #18181b;
+
+  /* Primary */
+  --primary: #18181b;
+  --primary-foreground: #ffffff;
+
+  /* Secondary */
+  --secondary: #f4f4f5;
+  --secondary-foreground: #27272a;
+
+  /* Muted */
+  --muted: #f4f4f5;
+  --muted-foreground: #6b6b74;
+
+  /* Accent */
+  --accent: #ededf0;
+  --accent-foreground: #18181b;
+
+  /* Border */
+  --border: #e4e4e7;
+  --input: #dcdce0;
+  --ring: #71717a;
+
+  /* Sidebar：比页面底色再深一档，和主区分开 */
+  --sidebar: #f2f2f4;
+  --sidebar-foreground: #18181b;
+  --sidebar-border: #e4e4e7;
+
+  /* Chat */
+  --chat-user: #eeeef1;
+  --chat-assistant: transparent;
+  --chat-code: #f4f4f5;
+
+  /* 布局：流体宽度，宽屏不再留下大片空白 */
+  --content-max: clamp(44rem, 60vw, 62rem);
+  --sidebar-w: clamp(16.5rem, 17.5vw, 18.5rem);
+
+  /* 层级阴影：分层而不是单层模糊 */
+  --shadow-1: 0 1px 2px color-mix(in oklab, #18181b 6%, transparent);
+  --shadow-2:
+    0 12px 32px color-mix(in oklab, #18181b 12%, transparent),
+    0 2px 6px color-mix(in oklab, #18181b 8%, transparent);
+
+  /* Status（只表达语义，不做品牌色） */
+  --success: #16a36a;
+  --warning: #d18b32;
+  --destructive: #dc5555;
+  --info: #5489a8;
+
+  /* Radius */
+  --radius: 0.75rem;
+}
+
+/* ── Dark ────────────────────────────────────────────────── */
+.dark {
+  color-scheme: dark;
+
+
+  --background: #09090b;
+  --foreground: #fafafa;
+
+  --card: #131316;
+  --card-foreground: #fafafa;
+  --popover: #17171a;
+  --popover-foreground: #fafafa;
+
+  --primary: #fafafa;
+  --primary-foreground: #18181b;
+
+  --secondary: #1b1b1f;
+  --secondary-foreground: #e4e4e7;
+
+  --muted: #131316;
+  --muted-foreground: #a1a1aa;
+
+  --accent: #232327;
+  --accent-foreground: #fafafa;
+
+  --border: #2a2a31;
+  --input: #3a3a43;
+  --ring: #a1a1aa;
+
+  --sidebar: #0c0c0f;
+  --sidebar-foreground: #fafafa;
+  --sidebar-border: #26262c;
+
+  --chat-user: #1a1a1f;
+  --chat-assistant: transparent;
+  --chat-code: #101013;
+
+  --shadow-1: 0 1px 2px color-mix(in oklab, #000 40%, transparent);
+  --shadow-2:
+    0 16px 40px color-mix(in oklab, #000 55%, transparent),
+    0 2px 8px color-mix(in oklab, #000 40%, transparent);
+
+  --success: #4ade91;
+  --warning: #f2b85b;
+  --destructive: #f07878;
+  --info: #82b8d2;
+}
+
+/* ── Tailwind v4 主题映射 ─────────────────────────────────── */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--primary-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+
+  --color-chat-user: var(--chat-user);
+  --color-chat-assistant: var(--chat-assistant);
+  --color-chat-code: var(--chat-code);
+
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC',
+    'Microsoft YaHei', 'PingFang SC', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 下面两组必须留在 @layer 外：token 定义在无层样式里，层内的媒体查询永远盖不过它 */
+@media (prefers-contrast: more) {
+  :root {
+    --border: #b4b4bb;
+    --input: #b4b4bb;
+    --muted-foreground: #4c4c55;
+    --ring: #3f3f46;
+  }
+  .dark {
+    --border: #4a4a52;
+    --input: #4a4a52;
+    --muted-foreground: #d4d4d8;
+    --ring: #d4d4d8;
+  }
+}
+
+@media (forced-colors: active) {
+  :root,
+  .dark {
+    --background: Canvas;
+    --foreground: CanvasText;
+    --card: Canvas;
+    --popover: Canvas;
+    --border: CanvasText;
+    --input: CanvasText;
+    --ring: Highlight;
+    --muted-foreground: GrayText;
+    --sidebar: Canvas;
+    --chat-user: Canvas;
+    --chat-assistant: Canvas;
+  }
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  /* MWG typography：标题均衡断行，正文避免孤字 */
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p,
+  li,
+  blockquote {
+    text-wrap: pretty;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    /* 主题切换平滑过渡 */
+    transition: background-color 200ms var(--ease-out);
+  }
+
+  body {
+    margin: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    /* rem 而不是 px：跟随浏览器的默认字号设置（OS 文本缩放） */
+    font-size: 0.9375rem;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overscroll-behavior: none;
+    transition:
+      background-color 200ms var(--ease-out),
+      color 200ms var(--ease-out);
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  /* 中性灰焦点环 */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--foreground) 18%, transparent);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  /* 标准属性（scrollbar-color / scrollbar-width）优先；
+     旧 WebKit 伪元素只在浏览器不支持标准属性时兜底，避免两套同时生效。 */
+  @supports not (scrollbar-color: auto) {
+    *::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    *::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 999px;
+      border: 3px solid transparent;
+      background-clip: padding-box;
+    }
+    *::-webkit-scrollbar-thumb:hover {
+      background: var(--muted-foreground);
+      border: 3px solid transparent;
+      background-clip: padding-box;
+    }
+  }
+}
+
+@layer utilities {
+  .app-frame {
+    height: var(--app-h);
+  }
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .pt-safe {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  /* 聊天区顶部：极轻的径向渐隐，给大面积留白一点纵深（oklab 插值，避免灰边） */
+  .chat-surface {
+    background-image: radial-gradient(
+      70rem 30rem at 50% -20%,
+      color-mix(in oklab, var(--foreground) 6%, transparent),
+      transparent 70%
+    );
+  }
+  .dark .chat-surface {
+    background-image: radial-gradient(
+      70rem 30rem at 50% -20%,
+      color-mix(in oklab, var(--foreground) 5%, transparent),
+      transparent 70%
+    );
+  }
+
+  /* 聊天滚动区：保留滚动条槽位，消息增减时内容不会左右抖 */
+  .stable-gutter {
+    scrollbar-gutter: stable;
+  }
+  /* 需要严格居中的滚动容器：两侧都预留槽位，滚动条出现时内容也不会整体左偏 */
+  .gutter-both {
+    scrollbar-gutter: stable both-edges;
+  }
+  /* 正文断行：避免最后一行只剩一两个字的孤行 */
+  .chat-text {
+    text-wrap: pretty;
+  }
+  /* ---- 思考中的动画：光带扫过 + 三点错峰 ---- */
+  .reason-sweep {
+    background-image: linear-gradient(
+      90deg,
+      var(--muted-foreground) 0%,
+      var(--foreground) 50%,
+      var(--muted-foreground) 100%
+    );
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: reason-sweep 1.6s linear infinite;
+  }
+  @keyframes reason-sweep {
+    from {
+      background-position: 150% 0;
+    }
+    to {
+      background-position: -50% 0;
+    }
+  }
+  .reason-dots > span:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+  .reason-dots > span:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+  @keyframes reason-dot {
+    0%,
+    100% {
+      opacity: 0.2;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .reason-sweep {
+      animation: none;
+      color: var(--muted-foreground);
+      background-image: none;
+    }
+    .wait-dots > span {
+      animation: none;
+    }
+  }
+
+  /* ---- 等待回复：文案轮换 + 三点蹦跳（不写「思考」，reasoning 可能没开） ---- */
+  .wait-phrase {
+    animation: wait-phrase 260ms var(--ease-out) both;
+  }
+  @keyframes wait-phrase {
+    from {
+      opacity: 0;
+      transform: translateY(2px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .wait-dots {
+    display: inline-flex;
+    gap: 3px;
+    align-items: center;
+  }
+  .wait-dots > span {
+    width: 4px;
+    height: 4px;
+    border-radius: 999px;
+    background: currentColor;
+    opacity: 0.35;
+    animation: wait-bounce 1.2s ease-in-out infinite;
+  }
+  /* 错峰：现代浏览器按兄弟序号算，老浏览器退回 nth-child */
+  @supports (animation-delay: calc(sibling-index() * 0.1s)) {
+    .wait-dots > span {
+      animation-delay: calc((sibling-index() - 1) * 0.16s);
+    }
+  }
+  @supports not (animation-delay: calc(sibling-index() * 0.1s)) {
+    .wait-dots > span:nth-child(2) {
+      animation-delay: 0.16s;
+    }
+    .wait-dots > span:nth-child(3) {
+      animation-delay: 0.32s;
+    }
+  }
+  @keyframes wait-bounce {
+    0%,
+    60%,
+    100% {
+      transform: translateY(0);
+      opacity: 0.35;
+    }
+    30% {
+      transform: translateY(-3px);
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wait-phrase {
+      animation: none;
+    }
+    .wait-dots > span {
+      animation: none;
+      opacity: 0.55;
+    }
+  }
+
+  /* ---- Markdown 正文：全部走语义色，不硬编码 ---- */
+  .mds {
+    font-size: inherit;
+    line-height: inherit;
+    word-break: break-word;
+    /* 气泡用 pre-wrap 保留用户换行；Markdown 里必须还原，
+       否则源码中的换行符会变成空行，列表被撑成一格一格的留白。 */
+    white-space: normal;
+  }
+  .mds > :first-child {
+    margin-top: 0;
+  }
+  .mds > :last-child {
+    margin-bottom: 0;
+  }
+  .mds p {
+    margin: 0.5em 0;
+  }
+  .mds h1,
+  .mds h2,
+  .mds h3,
+  .mds h4 {
+    margin: 1em 0 0.4em;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .mds h1 {
+    font-size: 1.4em;
+  }
+  .mds h2 {
+    font-size: 1.25em;
+  }
+  .mds h3 {
+    font-size: 1.1em;
+  }
+  .mds h4 {
+    font-size: 1em;
+  }
+  .mds ul,
+  .mds ol {
+    margin: 0.5em 0;
+    padding-left: 1.4em;
+  }
+  .mds ul {
+    list-style: disc;
+  }
+  .mds ol {
+    list-style: decimal;
+  }
+  .mds li {
+    margin: 0.15em 0;
+  }
+  /* 嵌套列表要紧贴父项：否则父行高会把它撑成一大块留白 */
+  .mds li > ul,
+  .mds li > ol {
+    margin: 0.15em 0 0.15em 0;
+    padding-left: 1.2em;
+  }
+  .mds li > ul > li,
+  .mds li > ol > li {
+    margin: 0.1em 0;
+    line-height: 1.6;
+  }
+  /* 列表项内部如果包了段落，段落间距要收掉 */
+  .mds li > p {
+    margin: 0;
+  }
+  .mds a {
+    color: var(--foreground);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-decoration-color: var(--muted-foreground);
+  }
+  .mds a:hover {
+    text-decoration-color: var(--foreground);
+  }
+  .mds strong {
+    font-weight: 600;
+  }
+  .mds blockquote {
+    margin: 0.6em 0;
+    padding-left: 0.9em;
+    border-left: 2px solid var(--border);
+    color: var(--muted-foreground);
+  }
+  .mds hr {
+    margin: 1em 0;
+    border: 0;
+    border-top: 1px solid var(--border);
+  }
+  /* 行内代码 */
+  .mds-inline {
+    padding: 0.1em 0.35em;
+    border-radius: 0.3em;
+    background: var(--chat-code);
+    border: 1px solid var(--border);
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.88em;
+  }
+  /* 表格 */
+  .mds table {
+    border-collapse: collapse;
+    font-size: 0.94em;
+    width: max-content;
+    min-width: 100%;
+  }
+  .mds th,
+  .mds td {
+    border: 1px solid var(--border);
+    padding: 0.35em 0.7em;
+    text-align: left;
+  }
+  .mds th {
+    background: var(--muted);
+    font-weight: 600;
+  }
+  /* 任务列表去掉项目符号 */
+  .mds li.task-list-item {
+    list-style: none;
+    margin-left: -1.2em;
+  }
+  .mds .contains-task-list {
+    padding-left: 1.8em;
+  }
+  .mds img {
+    max-width: 100%;
+    border-radius: 0.6rem;
+  }
+  /* shiki 输出的 pre 自带内边距，这里统一 */
+  .mds-code pre {
+    margin: 0 !important;
+    background: transparent !important;
+    padding: 0 !important;
+  }
+  .mds-code code {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: inherit;
+    line-height: inherit;
+    background: transparent !important;
+  }
+
+  /* 唯一动效：消息进场 */
+  .msg-in {
+    animation: msg-in 180ms var(--ease-out) both;
+  }
+  @keyframes msg-in {
+    from {
+      opacity: 0;
+      transform: translateY(3px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  /* 弹层淡入 */
+  .pop-in {
+    animation: pop-in 160ms var(--ease-out) both;
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .msg-in,
+    .pop-in {
+      animation: none;
+    }
+    html,
+    body {
+      transition: none;
+    }
+  }
+}

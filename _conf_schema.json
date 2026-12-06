@@ -1,0 +1,60 @@
+{
+  "_intro": {
+    "type": "text",
+    "description": "先填「账号表」再重启插件，然后用浏览器打开 http://<主机>:<监听端口>",
+    "hint": "账号表格式：账号:密码:QQ号:昵称。QQ 号决定这条对话在记忆插件里算谁；改了这一行里的密码，重启后会立即生效。",
+    "default": "示例：alice:一个很长的随机密码:123456789:爱丽丝"
+  },
+  "listen_host": {
+    "type": "string",
+    "description": "监听地址",
+    "hint": "容器内保持 0.0.0.0；只希望本机访问再改 127.0.0.1",
+    "default": "0.0.0.0"
+  },
+  "listen_port": {
+    "type": "int",
+    "description": "监听端口",
+    "hint": "这个端口是唯一对外入口，AstrBot 的 6185 不必对外开放",
+    "default": 6200
+  },
+  "accounts": {
+    "type": "text",
+    "description": "账号表（必填）",
+    "hint": "每行一个：账号:密码:QQ号:昵称。密码建议 16 位以上随机串。改密码后在插件管理里重载本插件即可生效",
+    "default": ""
+  },
+  "public_origin": {
+    "type": "string",
+    "description": "对外访问地址",
+    "hint": "用于 cookie 与 Origin 校验，例如 https://chat.example.lan:6200。留空则按同源校验",
+    "default": ""
+  },
+  "cookie_secure": {
+    "type": "bool",
+    "description": "Cookie 仅限 HTTPS",
+    "hint": "套了 HTTPS 才开；纯 HTTP 内网必须关掉，否则登录不进且不报错",
+    "default": false
+  },
+  "session_days": {
+    "type": "int",
+    "description": "登录有效期（天）",
+    "default": 30
+  },
+  "max_upload_mb": {
+    "type": "int",
+    "description": "单张图片/语音上限（MB）",
+    "default": 16
+  },
+  "login_rate_limit": {
+    "type": "int",
+    "description": "单 IP 每分钟登录尝试上限",
+    "hint": "超了返回 429，防止暴力破解",
+    "default": 5
+  },
+  "merge_window": {
+    "type": "float",
+    "description": "回复合并窗口（秒）",
+    "hint": "必须大于 AstrBot 分段回复的间隔上限（默认 2.8），建议 3.2；填太小会出现一条回复变十几个气泡",
+    "default": 3.2
+  }
+}
