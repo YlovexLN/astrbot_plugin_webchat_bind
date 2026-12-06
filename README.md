@@ -59,7 +59,8 @@
 | --- | --- | --- |
 | `listen_host` | 监听地址 | `0.0.0.0` |
 | `listen_port` | Web 界面端口（AstrBot 面板的 6185 不必对外开放） | `6200` |
-| `public_origin` | 对外访问地址，用于 Origin 校验；反向代理改过 Host 时必须填，如 `https://chat.example.lan:6200` | 空 |
+| `public_origin` | 页面访问地址，用于 Origin 校验；反向代理改过 Host 时必须填，如 `https://chat.example.lan:6200` | 空 |
+| `static_cdn_base` | 静态资源 CDN 域名，如 `https://cdn.example.com/wcb`；仅 JS/CSS/图标/manifest 图标走 CDN | 空 |
 | `cookie_secure` | 只有套了 HTTPS 才开；纯 HTTP 内网开了会登录不上 | `false` |
 | `session_days` | 登录有效期（天） | `30` |
 | `accounts` | 账号表，每行 `账号:密码:QQ号:昵称` | 空 |
@@ -67,6 +68,24 @@
 | `login_rate_limit` | 单 IP 每分钟登录尝试上限 | `5` |
 
 登录 cookie 为 `HttpOnly` + `SameSite=Strict`，内容是 HMAC 签名的 `{uid, exp}`。
+
+### 用 CDN 托管静态资源
+
+把 `web/` 目录原样上传到 CDN 的根目录（保留 `assets/` 与图标文件），然后在插件配置里填
+`static_cdn_base`。入口 JS/CSS、图标和 PWA 图标会从该域名加载；`/api/*`、`/api/events` 与
+`/media/*` 始终使用页面同源地址，所以登录、SSE 与媒体读取不受影响。
+
+构建时也可预置 CDN 前缀：`VITE_STATIC_CDN_BASE=https://cdn.example.com/wcb npm run build`。
+运行时配置的 `static_cdn_base` 优先级更高，会覆盖 `index.html` 与 PWA manifest 里的资源前缀。
+`public_origin` 仍然是浏览器访问页面的 origin，不是 CDN 域名。
+
+### 静态缓存策略
+
+- JS/CSS/chunk 与图标/favicon 都带内容 hash 文件名，可设置 `public, max-age=31536000, immutable`。
+- `index.html` 与 `manifest.webmanifest` 保持 `no-cache`，版本更新后浏览器能立刻拿到新入口。
+- `/api/*` 与 SSE 始终 `no-store`；`/media/*` 是 `private, max-age=86400`。
+- CDN 若按扩展名配置缓存，务必让 HTML/manifest 不缓存，只给 `assets/*` 与带 hash 的图标长缓存。
+- 是否配置 `static_cdn_base` 不影响缓存策略；缓存命中来自内容 hash 文件名。
 
 ## 账号与密码
 

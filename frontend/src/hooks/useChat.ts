@@ -33,6 +33,7 @@ export type ChatState = {
   hasMore: boolean;
   loadingMore: boolean;
   maxUploadMb: number;
+  pluginVersion: string;
   signedIn: boolean;
 };
 
@@ -46,6 +47,7 @@ export function useChat() {
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [maxUploadMb, setMaxUploadMb] = useState(16);
+  const [pluginVersion, setPluginVersion] = useState('—');
   const [streamSeq, setStreamSeq] = useState(0);
   const [deltas, setDeltas] = useState<Delta[]>([]);
   const [pendingReply, setPendingReply] = useState(false);
@@ -193,8 +195,9 @@ export function useChat() {
     try {
       const meRes = await api.me();
       setMe(meRes);
-      const cfg = await api.publicConfig().catch(() => ({ max_upload_mb: 16, platform: 'webchat_bind' }));
+      const cfg = await api.publicConfig().catch(() => ({ max_upload_mb: 16, platform: 'webchat_bind', version: '—' }));
       setMaxUploadMb(cfg.max_upload_mb || 16);
+      setPluginVersion(cfg.version || '—');
       await openConversation(defaultConvId(meRes.uid));
     } catch {
       setMe(null);
@@ -331,6 +334,7 @@ export function useChat() {
       hasMore,
       loadingMore,
       maxUploadMb,
+      pluginVersion,
       signedIn: !!me,
       send,
       loadOlder,
@@ -356,6 +360,7 @@ export function useChat() {
       hasMore,
       loadingMore,
       maxUploadMb,
+      pluginVersion,
       refreshMe,
       send,
       loadOlder,

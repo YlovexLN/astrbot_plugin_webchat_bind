@@ -78,6 +78,8 @@ python scripts/pack.py           # 产出 dist/astrbot_plugin_webchat_bind-v<版
 - **侧栏底部是导航**，只放主题 / 设置 / 收起侧栏；退出登录在设置页。
 - **平台能力优先**：字号用 rem、滚动条用 `scrollbar-color/width`、错峰用 `sibling-index()`、滚动区加 `scrollbar-gutter`。
 - **打包**：`web/assets/` 必须随包；`_conf_schema.json` 的数字类型只有 `int`，没有 `number`。
+- **CDN**：`static_cdn_base` 只接管 JS/CSS/图标/manifest 图标（运行时由 `index.html` 注入 `window.__WCB_STATIC_BASE__`）；`/api`、`/api/events`、`/media` 必须同源，不能改成 CDN 域名。
+- **静态缓存**：JS/CSS/chunk 与图标/favicon 都带内容 hash，可 `immutable`；HTML/manifest 必须 `no-cache`，API/SSE 必须 `no-store`。
 - **分支追问**完全存在插件自己的库里（`threads` / `thread_messages`），不碰内核接口。
 
 ## 改完必跑

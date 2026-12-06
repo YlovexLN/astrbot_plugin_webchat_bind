@@ -12,8 +12,10 @@ import json
 import mimetypes
 import re
 import time
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from aiohttp import web
 
@@ -23,8 +25,49 @@ from .auth import COOKIE_NAME, FAIL_DELAY
 from .sse import Broadcaster, ping_loop, ready_frame
 
 PAGE_LIMIT = 50
-# index.html 里的 /assets/... 引用
-_ASSET_REF_RE = re.compile(r"""(?:src|href)\s*=\s*["'](/assets/[^"']+)["']""")
+# index.html 里的 /assets/... 引用，兼容构建期已加上 CDN 前缀的产物
+_ASSET_REF_RE = re.compile(
+    r"""(?:src|href)\s*=\s*["'](?:(?:https?:)?//[^"'\s/]+)?(/assets/[^"']+)["']"""
+)
+_STATIC_BASE_RE = re.compile(r"""window\.__WCB_STATIC_BASE__\s*=\s*["'][^"']*["']\s*;""")
+_MANIFEST_ICON_RE = re.compile(r"""("src"\s*:\s*["'])([^"']+)(["'])(\s*,\s*"sizes")""")
+# 内容 hash 文件名：<stem>.<10+ hex>.<ext>，与 Vite hashPublicAssets 插件一致
+_HASHED_ASSET_RE = re.compile(r"\.[0-9a-f]{10,}\.[A-Za-z0-9]+$")
+
+
+def _normalize_cdn_base(value: Any) -> str:
+    """只接受 http(s) 或协议相对的绝对 CDN 域名；其他值一律当作未配置。"""
+    raw = str(value or "").strip()
+    if not raw:
+        return ""
+    if not (raw.startswith("//") or re.match(r"^https?://", raw, re.IGNORECASE)):
+        return ""
+    probe = f"https:{raw}" if raw.startswith("//") else raw
+    try:
+        parts = urlsplit(probe)
+    except ValueError:
+        return ""
+    if parts.scheme.lower() not in ("http", "https"):
+        return ""
+    if not parts.hostname or parts.username or parts.password:
+        return ""
+    if parts.query or parts.fragment:
+        return ""
+    # 保留协议相对写法，浏览器会跟随页面协议
+    return raw.rstrip("/")
+
+
+@lru_cache(maxsize=4)
+def _plugin_version(metadata_path: str) -> str:
+    """从 metadata.yaml 读版本号；缓存避免每个 /api/config 都读盘。"""
+    try:
+        for line in Path(metadata_path).read_text(encoding="utf-8").splitlines():
+            match = re.match(r"^version:\s*([\w.+-]+)", line.strip())
+            if match:
+                return match.group(1)
+    except OSError:
+        pass
+    return "unknown"
 
 
 def _json(data: Any, status: int = 200, *, no_store: bool = True) -> web.Response:
@@ -195,6 +238,7 @@ class WebApi:
             {
                 "max_upload_mb": int(self.plugin.cfg("max_upload_mb", 16) or 16),
                 "platform": ev.PLATFORM_NAME,
+                "version": _plugin_version(str(self.web_dir.parent / "metadata.yaml")),
             }
         )
 
@@ -631,6 +675,8 @@ class WebApi:
             )
         if not tail:
             return await self._serve_index()
+        if tail == "manifest.webmanifest":
+            return await self._serve_manifest()
         candidate = (web_dir / tail).resolve()
         try:
             candidate.relative_to(web_dir.resolve())
@@ -686,14 +732,43 @@ class WebApi:
                     "</body>"
                 ).encode("utf-8"),
             )
-        resp = web.Response(body=html, content_type="text/html", charset="utf-8")
+        cdn_base = _normalize_cdn_base(self.plugin.cfg("static_cdn_base", ""))
+        if cdn_base:
+            asset_re = re.compile(r"""((?:src|href)\s*=\s*["'])[^"']*(/assets/[^"']+)(["'])""")
+            text = asset_re.sub(lambda m: f'{m.group(1)}{cdn_base}{m.group(2)}{m.group(3)}', text)
+            injected = f'window.__WCB_STATIC_BASE__ = "{cdn_base}";'
+            if _STATIC_BASE_RE.search(text):
+                text = _STATIC_BASE_RE.sub(injected, text, count=1)
+            else:
+                text = text.replace("<head>", f"<head>\n    <script>{injected}</script>", 1)
+        resp = web.Response(text=text, content_type="text/html", charset="utf-8")
+        resp.headers["Cache-Control"] = "no-cache"
+        return resp
+
+    async def _serve_manifest(self) -> web.Response:
+        manifest = self.web_dir / "manifest.webmanifest"
+        data = await asyncio.to_thread(manifest.read_bytes)
+        cdn_base = _normalize_cdn_base(self.plugin.cfg("static_cdn_base", ""))
+        text = data.decode("utf-8", errors="replace")
+        if cdn_base:
+            def rewrite(match: re.Match[str]) -> str:
+                raw = match.group(2)
+                parsed = urlsplit(raw[2:] if raw.startswith("//") else raw)
+                path = parsed.path or "/"
+                if not path.startswith("/"):
+                    path = f"/{path}"
+                return f'{match.group(1)}{cdn_base}{path}{match.group(3)}{match.group(4)}'
+
+            text = _MANIFEST_ICON_RE.sub(rewrite, text)
+        resp = web.Response(text=text, content_type="application/manifest+json", charset="utf-8")
         resp.headers["Cache-Control"] = "no-cache"
         return resp
 
     def _serve_file(self, path: Path, tail: str) -> web.Response:
         ctype, _ = mimetypes.guess_type(str(path))
         resp = web.FileResponse(path, headers={"Content-Type": ctype or "application/octet-stream"})
-        if tail.startswith("assets/"):
+        versioned = tail.startswith("assets/") or bool(_HASHED_ASSET_RE.search(path.name))
+        if versioned:
             resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         elif path.name in ("manifest.webmanifest", "index.html"):
             resp.headers["Cache-Control"] = "no-cache"

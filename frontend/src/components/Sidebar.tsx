@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, Monitor, Moon, PanelLeftClose, PanelLeftOpen, Pencil, Plus, Settings, Sun, Trash2, X } from 'lucide-react';
 import { formatTime } from '@/lib/api';
+import { staticBase } from '@/lib/staticBase';
 import type { Chat } from '@/hooks/useChat';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -58,7 +59,7 @@ export function Sidebar({
     return (
       <div className="flex h-full min-h-0 w-full max-w-full flex-col items-center gap-1 overflow-hidden bg-sidebar py-4">
         <img
-          src="/icon-192.png"
+          src={staticBase('/icon-192.png')}
           alt="WebChat 独立前端"
           className="mb-1 size-9 rounded-full object-cover ring-1 ring-border"
         />
@@ -95,7 +96,7 @@ export function Sidebar({
         {/* 头像与标题垂直居中；标题给足宽度，放不下就折行，不截断 */}
         <div className="flex items-center gap-3">
           <img
-            src="/icon-192.png"
+            src={staticBase('/icon-192.png')}
             alt=""
             aria-hidden="true"
             className="size-10 shrink-0 rounded-full object-cover ring-1 ring-border"

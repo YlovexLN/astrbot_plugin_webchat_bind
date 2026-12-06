@@ -113,7 +113,7 @@ export const api = {
       body: JSON.stringify({ account, password }),
     }),
   logout: () => request<{ ok: boolean }>('/api/logout', { method: 'POST' }),
-  publicConfig: () => request<{ max_upload_mb: number; platform: string }>('/api/config'),
+  publicConfig: () => request<{ max_upload_mb: number; platform: string; version?: string }>('/api/config'),
   commands: (q = '') => request<{ items: Command[] }>(`/api/commands?q=${encodeURIComponent(q)}`),
   updateAccount: (payload: {
     current_password: string;

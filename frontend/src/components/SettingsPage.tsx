@@ -229,6 +229,14 @@ export function SettingsPage({
             </div>
           </Section>
 
+          <Section title="关于" desc="当前运行的插件版本">
+            <dl className="divide-y divide-border text-xs">
+              <Row label="插件版本">
+                <span className="num font-mono text-[0.6875rem]" data-testid="plugin-version">{chat.pluginVersion}</span>
+              </Row>
+            </dl>
+          </Section>
+
           <Section title="退出登录" desc="只清掉这条浏览器的登录 cookie">
             <div className="flex items-center justify-between gap-4 px-4 py-3.5 sm:px-5">
               <p className="text-[0.6875rem] leading-relaxed text-muted-foreground">

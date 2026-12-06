@@ -53,6 +53,11 @@
   去背景都可能误伤，而且边缘会有白边。直接用导出时带 alpha 的 PNG。
 - **JPEG 不支持透明**：需要白底的地方（apple-touch-icon、maskable、任何 .jpg）要显式垫白，
   否则透明区会显示成黑块。
+- **静态缓存只认内容 hash**：Vite 的 `hashPublicAssets` 把 `public/` 里的图标/favicon 改成 `<name>.<hash>.<ext>`，并同步替换 HTML/manifest/JS。不要给未版本化的 HTML/manifest/旧图标设 immutable；后端只给 `assets/*` 和带 hash 的文件长缓存。
+- **CDN 只接管静态资源**：`static_cdn_base` 仅替换入口 JS/CSS、图标与 PWA manifest 图标；
+  `/api`、`/api/events`、`/media` 保持相对路径同源。整站 CDN/独立 API 域名会破坏 `SameSite=Strict`
+  cookie、`Origin` 校验与 SSE，不在支持范围。构建期 `VITE_STATIC_CDN_BASE` 与运行时
+  `static_cdn_base` 同时存在时以后者为准。
 - **打包时不要按目录名排除**：`pack.py` 曾经把 `assets` 当成"要排除的目录名"，结果连
   `web/assets/`（前端入口 JS/CSS）一起排除了，装上去就是白屏。现在只排除**插件根目录下的**
   `assets/`，并且 `pack.py` 在打包前后都会校验 `index.html` 引用的每个 `/assets/` 文件都在包里。

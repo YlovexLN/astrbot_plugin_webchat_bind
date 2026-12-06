@@ -29,6 +29,12 @@
     "hint": "用于 cookie 与 Origin 校验，例如 https://chat.example.lan:6200。留空则按同源校验",
     "default": ""
   },
+  "static_cdn_base": {
+    "type": "string",
+    "description": "静态资源 CDN 域名",
+    "hint": "只给版本化静态资源换域名，如 https://cdn.example.com/wcb 或 //cdn.example.com/wcb；留空则由插件本地 serve。缓存命中来自内容 hash 文件名，API/SSE/媒体始终同源。",
+    "default": ""
+  },
   "cookie_secure": {
     "type": "bool",
     "description": "Cookie 仅限 HTTPS",

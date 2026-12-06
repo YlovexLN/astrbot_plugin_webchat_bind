@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ApiError } from '@/lib/api';
+import { staticBase } from '@/lib/staticBase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -37,7 +38,7 @@ export function LoginPage({ onLogin }: { onLogin: (a: string, p: string) => Prom
         <div className="mb-8 flex flex-col items-center text-center">
           {/* 直接显示原图，不加边框、不做裁切形状 */}
           <img
-            src="/icon-192.png"
+            src={staticBase('/icon-192.png')}
             alt=""
             aria-hidden="true"
             className="size-36 object-contain"
