@@ -13,7 +13,7 @@
   <a href="https://github.com/YlovexLN/astrbot_plugin_webchat_bind"><img alt="GitHub" src="assets/badges/github.svg" /></a>
 </p>
 
-<p align="center">给 AstrBot 一个独立的 Web 聊天界面：账号密码登录、身份绑定真实 QQ 号，和 QQ 端共用同一份人设、长期记忆与技能。</p>
+给 AstrBot 一个独立的 Web 聊天界面：账号密码登录、身份绑定真实 QQ 号，和 QQ 端共用同一份人设、长期记忆与技能。
 
 ---
 
