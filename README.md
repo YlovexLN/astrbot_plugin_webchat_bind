@@ -5,12 +5,12 @@
 <h1 align="center">astrbot_plugin_webchat_bind</h1>
 
 <p align="center">
-  <a href="metadata.yaml"><img alt="version" src="https://img.shields.io/badge/version-0.0.1" /></a>
-  <a href="metadata.yaml"><img alt="astrbot" src="https://img.shields.io/badge/AstrBot-%3E%3D4.30" /></a>
-  <img alt="React 19" src="https://img.shields.io/badge/React-19" />
-  <img alt="Tailwind v4" src="https://img.shields.io/badge/Tailwind-v4" />
-  <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-AGPL--3.0" /></a>
-  <a href="https://github.com/YlovexLN/astrbot_plugin_webchat_bind"><img alt="GitHub" src="https://img.shields.io/badge/GitHub-repo" /></a>
+  <a href="metadata.yaml"><img alt="version" src="assets/badges/version.svg" /></a>
+  <a href="metadata.yaml"><img alt="astrbot" src="assets/badges/astrbot.svg" /></a>
+  <img alt="React 19" src="assets/badges/react.svg" />
+  <img alt="Tailwind v4" src="assets/badges/tailwind.svg" />
+  <a href="LICENSE"><img alt="license" src="assets/badges/license.svg" /></a>
+  <a href="https://github.com/YlovexLN/astrbot_plugin_webchat_bind"><img alt="GitHub" src="assets/badges/github.svg" /></a>
 </p>
 
 <p align="center">给 AstrBot 一个独立的 Web 聊天界面：账号密码登录、身份绑定真实 QQ 号，和 QQ 端共用同一份人设、长期记忆与技能。</p>
