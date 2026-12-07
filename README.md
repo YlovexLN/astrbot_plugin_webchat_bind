@@ -1,16 +1,16 @@
 <div align="center">
-  <img src="assets/logo.png" alt="astrbot_plugin_webchat_bind" width="380" />
+  <img src="https://cdn.jsdelivr.net/gh/YlovexLN/astrbot_plugin_webchat_bind@main/assets/logo.png" alt="astrbot_plugin_webchat_bind" width="380" />
 </div>
 
 <h1 align="center">astrbot_plugin_webchat_bind</h1>
 
 <p align="center">
-  <a href="metadata.yaml"><img alt="version" src="assets/badges/version.svg" /></a>
-  <a href="metadata.yaml"><img alt="astrbot" src="assets/badges/astrbot.svg" /></a>
-  <img alt="React 19" src="assets/badges/react.svg" />
-  <img alt="Tailwind v4" src="assets/badges/tailwind.svg" />
-  <a href="LICENSE"><img alt="license" src="assets/badges/license.svg" /></a>
-  <a href="https://github.com/YlovexLN/astrbot_plugin_webchat_bind"><img alt="GitHub" src="assets/badges/github.svg" /></a>
+  <a href="https://github.com/YlovexLN/astrbot_plugin_webchat_bind/blob/main/metadata.yaml"><img alt="version" src="https://cdn.jsdelivr.net/gh/YlovexLN/astrbot_plugin_webchat_bind@main/assets/badges/version.svg" /></a>
+  <a href="https://github.com/YlovexLN/astrbot_plugin_webchat_bind/blob/main/metadata.yaml"><img alt="astrbot" src="https://cdn.jsdelivr.net/gh/YlovexLN/astrbot_plugin_webchat_bind@main/assets/badges/astrbot.svg" /></a>
+  <img alt="React 19" src="https://cdn.jsdelivr.net/gh/YlovexLN/astrbot_plugin_webchat_bind@main/assets/badges/react.svg" />
+  <img alt="Tailwind v4" src="https://cdn.jsdelivr.net/gh/YlovexLN/astrbot_plugin_webchat_bind@main/assets/badges/tailwind.svg" />
+  <a href="https://github.com/YlovexLN/astrbot_plugin_webchat_bind/blob/main/LICENSE"><img alt="license" src="https://cdn.jsdelivr.net/gh/YlovexLN/astrbot_plugin_webchat_bind@main/assets/badges/license.svg" /></a>
+  <a href="https://github.com/YlovexLN/astrbot_plugin_webchat_bind"><img alt="GitHub" src="https://cdn.jsdelivr.net/gh/YlovexLN/astrbot_plugin_webchat_bind@main/assets/badges/github.svg" /></a>
 </p>
 
 给 AstrBot 一个独立的 Web 聊天界面：账号密码登录、身份绑定真实 QQ 号，和 QQ 端共用同一份人设、长期记忆与技能。
@@ -22,10 +22,11 @@
 - **独立前端**：跑在插件自己的端口（默认 6200），不经过 AstrBot 自带的 WebUI，不开 dashboard 也能用
 - **单进程**：HTTP 服务就在 AstrBot 进程里（aiohttp），前端是构建好的静态文件，运行时不需要 Node
 - **流式与实时**：SSE 推送，逐段输出；断线重连按 `last_seq` 回放，不丢不重
-- **回复分层**：上方「耗时」可展开看思考过程、工具调用与参数结果；思考面板默认收起，点击才展开；token 明细（缓存/其他/输出/首字耗时）
+- **回复分层**：上方「耗时」可展开看思考过程、工具调用与参数结果；思考面板默认收起，点击才展开；回复底部单独显示总 token（默认英文 K/M/B，设置里可切中文 万/亿），token 明细（缓存/其他/输出/首字耗时）
 - **配置切换**：聊天页顶部按会话切换 AstrBot 配置文件（写入内核 umo 路由，与 dashboard 的「会话配置」一致）
 - **QQ 私聊同步**：把绑定 QQ 与机器人的私聊镜像到 Web 的「QQ 私聊」会话；Web 回复只留在 Web，不会发到 QQ（默认关闭）
 - **日常操作**：图片/语音收发、引用回复、分支追问、会话重命名与删除、复制回复
+- **PC 输入**：Ctrl+V 粘贴图片、右键使用浏览器原生菜单选「粘贴」、拖拽图片到输入区
 - **插话**：回复进行中也能发消息，消息立刻进对话，按队列处理
 - **三档主题**：跟随系统 / 亮色 / 暗色；手机端抽屉、安全区与输入法适配
 - **PWA**：多尺寸图标，可添加到主屏

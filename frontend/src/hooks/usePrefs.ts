@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { TokenUnit } from '@/lib/utils';
 
 export type Prefs = {
   /** 显示模型思考过程 */
@@ -7,10 +8,17 @@ export type Prefs = {
   showTools: boolean;
   /** 侧栏折叠：桌面端收起为图标条 */
   sidebarCollapsed: boolean;
+  /** token 总消耗单位：en=K/M/B，zh=万/亿 */
+  tokenUnit: TokenUnit;
 };
 
 const KEY = 'wcb.prefs';
-const DEFAULTS: Prefs = { showReasoning: true, showTools: true, sidebarCollapsed: false };
+const DEFAULTS: Prefs = {
+  showReasoning: true,
+  showTools: true,
+  sidebarCollapsed: false,
+  tokenUnit: 'en',
+};
 
 function read(): Prefs {
   try {

@@ -3,7 +3,7 @@ import { Check, ChevronDown, Copy, Info, Pause, Play, Reply, Wrench } from 'luci
 import { formatTime, mediaUrl, type Message } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Markdown } from './Markdown';
-import { cn } from '@/lib/utils';
+import { cn, formatTokenTotal, type TokenUnit } from '@/lib/utils';
 
 type UsagePart = {
   type: 'usage';
@@ -101,6 +101,7 @@ export function MessageItem({
   showReasoning = true,
   showTools = true,
   running = false,
+  tokenUnit = 'en',
   interjected = false,
 }: {
   message: Message;
@@ -109,6 +110,8 @@ export function MessageItem({
   showTools?: boolean;
   /** 这条回复还在生成中（流式气泡）：运行标题带动画、详情自动展开 */
   running?: boolean;
+  /** token 总消耗单位：en=K/M/B，zh=万/亿 */
+  tokenUnit?: TokenUnit;
   /** 用户消息：这条是模型回复过程中插进来的 */
   interjected?: boolean;
 }) {
@@ -118,6 +121,8 @@ export function MessageItem({
   const [runOpen, setRunOpen] = useState(running);
   // 思考正文默认收起；生成过程中也不自动展开，用户点「思考了 N 次」才展开
   const [thinkOpen, setThinkOpen] = useState(false);
+  // 生成中的等待秒数：从 1 秒开始每秒递增，结束后自动清掉
+  const [elapsed, setElapsed] = useState(0);
   const [copied, setCopied] = useState(false);
   const [copyHint, setCopyHint] = useState('');
   const [infoOpen, setInfoOpen] = useState(false);
@@ -145,6 +150,19 @@ export function MessageItem({
   useEffect(() => () => {
     if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
   }, []);
+
+  useEffect(() => {
+    if (!running) {
+      setElapsed(0);
+      return;
+    }
+    const started = Date.now();
+    setElapsed(0);
+    const timer = window.setInterval(() => {
+      setElapsed(Math.max(0, Math.floor((Date.now() - started) / 1000)));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [running]);
 
   /**
    * token 明细用原生 popover：
@@ -239,6 +257,9 @@ export function MessageItem({
   const infoRows: { label: string; value: string }[] = [];
   if (usage) {
     if (usage.model) infoRows.push({ label: '模型', value: usage.model });
+    if (typeof usage.total === 'number' && usage.total > 0) {
+      infoRows.push({ label: '总计 Token', value: formatInt(usage.total) });
+    }
     if (typeof usage.cached === 'number') infoRows.push({ label: '输入（缓存）', value: formatInt(usage.cached) });
     if (typeof usage.other === 'number') infoRows.push({ label: '输入（其他）', value: formatInt(usage.other) });
     if (typeof usage.cached !== 'number' && typeof usage.other !== 'number' && typeof usage.input === 'number') {
@@ -255,7 +276,12 @@ export function MessageItem({
       data-role={message.role}
       className={cn('group flex w-full items-start', mine ? 'justify-end' : 'justify-start')}
     >
-      <div className={cn('flex min-w-0 max-w-[min(100%,46rem)] flex-col gap-1.5', mine ? 'items-end' : 'items-start')}>
+      <div
+        className={cn(
+          'flex min-w-0 max-w-[min(100%,46rem)] flex-col gap-1.5',
+          mine ? 'items-end' : 'w-full items-start',
+        )}
+      >
         {/* 运行标题：回复上方，展开后才是思考与工具；流式时自动展开，落库后默认折叠 */}
         {hasRun &&
           (canExpand ? (
@@ -264,8 +290,9 @@ export function MessageItem({
               data-testid="run-header"
               onClick={() => setRunOpen((v) => !v)}
               aria-expanded={runOpen}
-              className="-mx-1 flex w-fit max-w-full items-center gap-1.5 rounded-lg px-1 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className="flex w-full max-w-full items-center gap-1.5 rounded-lg py-1 pr-3 pl-1 text-xs whitespace-nowrap text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
+              <span className="num whitespace-nowrap" data-testid="run-label">{runLabel}</span>
               {running && (
                 <span className="wait-dots shrink-0" aria-hidden="true">
                   <span />
@@ -273,14 +300,19 @@ export function MessageItem({
                   <span />
                 </span>
               )}
-              <span className="num">{runLabel}</span>
+              {running && elapsed > 0 && (
+                <span className="num shrink-0 text-[0.6875rem] tabular-nums" data-testid="run-timer">
+                  {elapsed} 秒
+                </span>
+              )}
               <ChevronDown
-                className={cn('size-3.5 shrink-0 transition-transform', runOpen && 'rotate-180')}
+                className={cn('ml-auto size-3.5 shrink-0 transition-transform', runOpen && 'rotate-180')}
                 strokeWidth={1.8}
               />
             </button>
           ) : (
-            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span className="flex w-full items-center gap-1.5 text-xs whitespace-nowrap text-muted-foreground">
+              <span className="num whitespace-nowrap" data-testid="run-label">{runLabel}</span>
               {running && (
                 <span className="wait-dots shrink-0" aria-hidden="true">
                   <span />
@@ -288,7 +320,11 @@ export function MessageItem({
                   <span />
                 </span>
               )}
-              <span className="num">{runLabel}</span>
+              {running && elapsed > 0 && (
+                <span className="num shrink-0 text-[0.6875rem] tabular-nums" data-testid="run-timer">
+                  {elapsed} 秒
+                </span>
+              )}
             </span>
           ))}
 
@@ -303,7 +339,7 @@ export function MessageItem({
                   aria-expanded={thinkOpen}
                   className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  <span className="shrink-0">{running ? '思考中' : `思考了 ${reasonings.length} 次`}</span>
+                  <span className="shrink-0 whitespace-nowrap">{running ? '思考中' : `思考了 ${reasonings.length} 次`}</span>
                   <ChevronDown
                     className={cn('ml-auto size-3.5 shrink-0 transition-transform', thinkOpen && 'rotate-180')}
                     strokeWidth={2}
@@ -381,6 +417,17 @@ export function MessageItem({
 
         <div className={cn('flex items-center gap-2 px-0.5', mine && 'flex-row-reverse')}>
           <time className="num font-mono text-[0.625rem] text-muted-foreground">{formatTime(message.ts)}</time>
+
+          {!mine && usage && typeof usage.total === 'number' && usage.total > 0 && (
+            <span
+              data-testid="token-total"
+              className="num shrink-0 font-mono text-[0.625rem] text-muted-foreground"
+              title={`总 token：${formatInt(usage.total)}`}
+              aria-label={`总 token ${formatTokenTotal(usage.total, tokenUnit)}`}
+            >
+              {formatTokenTotal(usage.total, tokenUnit)}
+            </span>
+          )}
 
           {copyHint && (
             <span role="status" className="text-[0.625rem] text-muted-foreground">

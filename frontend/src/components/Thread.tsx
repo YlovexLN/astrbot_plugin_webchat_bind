@@ -8,7 +8,7 @@ import { PendingReply } from './PendingReply';
 import { Composer, type ComposerHandle } from './Composer';
 import { ConfigSwitcher } from './ConfigSwitcher';
 import { SelectionPopup } from './SelectionPopup';
-import { cn } from '@/lib/utils';
+import { cn, type TokenUnit } from '@/lib/utils';
 
 export function Thread({
   chat,
@@ -20,7 +20,7 @@ export function Thread({
 }: {
   chat: Chat;
   onMenu?: () => void;
-  prefs?: { showReasoning: boolean; showTools: boolean };
+  prefs?: { showReasoning: boolean; showTools: boolean; tokenUnit?: TokenUnit };
   theme?: 'light' | 'dark';
   onToggleTheme?: () => void;
   onCreateThread?: (args: { seq: number; selectedText: string }) => void;
@@ -242,6 +242,7 @@ export function Thread({
                     onQuote={quoteMsg}
                     showReasoning={prefs?.showReasoning ?? true}
                     showTools={prefs?.showTools ?? true}
+                    tokenUnit={prefs?.tokenUnit ?? 'en'}
                     interjected={chat.interjections.has(m.seq)}
                   />
                 </div>
@@ -263,6 +264,7 @@ export function Thread({
                     } satisfies Message}
                     showReasoning={prefs?.showReasoning ?? true}
                     showTools={prefs?.showTools ?? true}
+                    tokenUnit={prefs?.tokenUnit ?? 'en'}
                     running
                   />
                 </div>

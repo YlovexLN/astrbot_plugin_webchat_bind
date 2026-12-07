@@ -1,4 +1,12 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ClipboardEvent as ReactClipboardEvent,
+  type DragEvent as ReactDragEvent,
+} from 'react';
 import { Plus, SendHorizontal, X } from 'lucide-react';
 import { ApiError, type Command, type SendOptions } from '@/lib/api';
 import { Button } from '@/components/ui/button';
@@ -30,6 +38,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
   const [error, setError] = useState('');
   const taRef = useRef<HTMLTextAreaElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const [dragging, setDragging] = useState(false);
   // 窄屏放不下长提示，会把输入框撑成两行——这里换成短占位
   const [narrow, setNarrow] = useState(() =>
     typeof window === 'undefined' ? false : window.matchMedia('(max-width: 639px)').matches,
@@ -46,6 +55,21 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
   useImperativeHandle(ref, () => ({
     focus: () => taRef.current?.focus(),
   }));
+
+  // 拖偏到页面其它地方时也别让浏览器直接打开图片
+  useEffect(() => {
+    const prevent = (e: DragEvent) => {
+      if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
+        e.preventDefault();
+      }
+    };
+    window.addEventListener('dragover', prevent);
+    window.addEventListener('drop', prevent);
+    return () => {
+      window.removeEventListener('dragover', prevent);
+      window.removeEventListener('drop', prevent);
+    };
+  }, []);
 
   function autosize() {
     const el = taRef.current;
@@ -70,8 +94,59 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
     });
   }
 
+  function extractFiles(data: DataTransfer | null): File[] {
+    if (!data) return [];
+    const files = Array.from(data.files || []);
+    if (files.length) return files;
+    const out: File[] = [];
+    for (const item of Array.from(data.items || [])) {
+      if (item.kind !== 'file') continue;
+      const file = item.getAsFile();
+      if (file && (file.type.startsWith('image/') || file.type.startsWith('audio/'))) out.push(file);
+    }
+    return out;
+  }
+
+  function hasFileDrag(data: DataTransfer | null): boolean {
+    return !!data && Array.from(data.types || []).includes('Files');
+  }
+
+  function onPaste(e: ReactClipboardEvent<HTMLTextAreaElement>) {
+    const files = extractFiles(e.clipboardData);
+    if (!files.length) return;
+    e.preventDefault();
+    void addFiles(files);
+  }
+
+  function onDragEnter(e: ReactDragEvent<HTMLDivElement>) {
+    if (!hasFileDrag(e.dataTransfer) || disabled) return;
+    e.preventDefault();
+    setDragging(true);
+  }
+
+  function onDragOver(e: ReactDragEvent<HTMLDivElement>) {
+    if (!hasFileDrag(e.dataTransfer)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  }
+
+  function onDragLeave(e: ReactDragEvent<HTMLDivElement>) {
+    if (!hasFileDrag(e.dataTransfer)) return;
+    const next = e.relatedTarget as Node | null;
+    if (!next || !e.currentTarget.contains(next)) setDragging(false);
+  }
+
+  function onDrop(e: ReactDragEvent<HTMLDivElement>) {
+    if (!hasFileDrag(e.dataTransfer)) return;
+    e.preventDefault();
+    setDragging(false);
+    if (disabled) return;
+    const files = Array.from(e.dataTransfer.files || []);
+    if (files.length) void addFiles(files);
+  }
+
   async function addFiles(list: FileList | File[] | null) {
-    if (!list) return;
+    if (!list || disabled) return;
     setError('');
     let next = [...attachments];
     for (const file of Array.from(list)) {
@@ -143,7 +218,22 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
   }
 
   return (
-    <div className="shrink-0 bg-background px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:px-6">
+    <div
+      data-testid="composer"
+      onDragEnter={onDragEnter}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+      className={cn(
+        'relative shrink-0 bg-background px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:px-6',
+        dragging && 'bg-secondary/30',
+      )}
+    >
+      {dragging && (
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-xl border-2 border-dashed border-ring bg-background/80 text-xs text-foreground">
+          松开以添加图片/语音
+        </div>
+      )}
       <div className="mx-auto w-full max-w-[var(--content-max)]">
         {quote && (
           <div className="mb-2 flex items-start gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground">
@@ -250,13 +340,8 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
               autosize();
             }}
             onKeyDown={onKeyDown}
-            onPaste={(e) => {
-              const files = Array.from(e.clipboardData.files);
-              if (files.length) {
-                e.preventDefault();
-                void addFiles(files);
-              }
-            }}
+            onPaste={onPaste}
+            onContextMenu={() => taRef.current?.focus()}
             className="max-h-[200px] min-h-[30px] flex-1 resize-none border-0 bg-transparent px-2 py-1 text-sm leading-[1.6] shadow-none focus-visible:ring-0 dark:bg-transparent"
           />
           <Button
@@ -273,6 +358,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
         </div>
         </div>
       </div>
+
     </div>
   );
 });

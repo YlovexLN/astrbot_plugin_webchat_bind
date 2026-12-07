@@ -80,6 +80,17 @@
 - **来源标记只加在模型上下文**：Web 在 `h_post_message` 的 `pipeline_text` 前加 `【Web】`；
   QQ 在 `on_qq_private_message` 改 `event.message_str` 加 `【QQ】`。不要改 `message_obj`/`display`，
   否则 Web/QQ 气泡会看到标记。以 `/` 开头的命令跳过，否则指令匹配会被前缀破坏。
+- **PC 粘贴/拖放图片**：`onPaste` 要同时读 `clipboardData.files` 和 `items`（截图工具常只给 items）；
+  拖放要在输入区 preventDefault，并在 window 层阻止含 `Files` 的 drop 打开图片。
+  右键**不要**自定义菜单/不要 preventDefault：只让 `onContextMenu` 把焦点放到 textarea，
+  浏览器原生「粘贴」触发的 `paste` 会复用 `onPaste`。
+- **Token 总消耗要单独显示**：取 `usage.total`，放在 meta 行时间之后，不要只塞进 info popover；
+  单位偏好存 `localStorage` 的 `wcb.prefs.tokenUnit`（默认 `en`），格式化用 `formatTokenTotal`（英文 K/M/B、中文 万/亿）。
+- **运行标题的等待点与计时**：三个点放在 `runLabel` 之后；实时秒数用 `elapsed` 状态 +
+  `setInterval` 每秒算，`running=false` 时清掉。不要用 `usage.duration` 做实时计时（它要落库后才有）。
+- **运行标题与思考卡片必须同宽**：bot 消息列在非 mine 时用 `w-full`，运行标题也用 `w-full`；
+  标题右侧用 `pr-3` 对齐卡片的 `px-3`。否则只有 reasoning 的流式消息列会缩到卡片宽度，
+  标题溢出/换行、箭头错位（用户截图里的「小跑着来啦」折行就是这么来的）。
 - **思考面板默认收起**：`MessageItem` 的 `thinkOpen` 不能再用 `useState(running)`，否则流式回复会自动展开；
   只有用户点「思考了 N 次」才展开。
 - **QQ 出口检查依赖关闭流式**：共享会话里存在 Web 内容时，必须在 QQ 事件入口

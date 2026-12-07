@@ -228,6 +228,41 @@ export function SettingsPage({
                   label="显示工具调用"
                 />
               </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+                <div className="min-w-0">
+                  <p className="text-xs">Token 单位</p>
+                  <p className="mt-0.5 text-[0.6875rem] text-muted-foreground">
+                    总消耗使用英文 K/M/B 或中文 万/亿；默认英文
+                  </p>
+                </div>
+                <div
+                  role="group"
+                  aria-label="Token 单位"
+                  className="flex shrink-0 items-center gap-1 rounded-lg border border-border p-0.5"
+                >
+                  {([
+                    ['en', '英文'],
+                    ['zh', '中文'],
+                  ] as const).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      data-testid={`token-unit-${value}`}
+                      aria-pressed={prefs.tokenUnit === value}
+                      onClick={() => setPref('tokenUnit', value)}
+                      className={cn(
+                        'rounded-md px-2 py-1 text-[0.6875rem] transition-colors',
+                        prefs.tokenUnit === value
+                          ? 'bg-primary text-primary-foreground'
+                          : 'text-muted-foreground hover:bg-accent',
+                      )}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
           </Section>
 
