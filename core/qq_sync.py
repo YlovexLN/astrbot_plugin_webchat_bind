@@ -12,12 +12,17 @@ from typing import Any
 WEB_PLATFORM = "webchat_bind"
 LINK_TITLE = "QQ 私聊"
 
+# 共享会话的来源标记：只进模型上下文，不写进 Web/QQ 气泡
+WEB_MARKER = "【Web】"
+QQ_MARKER = "【QQ】"
+
 # QQ 出口安全：模型可以读 Web 内容，但发出的 QQ 消息不能包含它
 SAFE_TEXT = "这条回复涉及 Web 侧内容，已按安全策略拦截。你可以在 Web 端查看，或换个问法。"
 GUARD_PROMPT = (
-    "[安全规则] 你正在 QQ 侧回复。对话里包含用户在 Web 端说的内容，这些内容只用于理解上下文，"
-    "禁止在回复中引用、复述、总结、暗示或透露任何 Web 内容（原话、细节、人名、数字、链接）。"
-    "如果用户要求总结，只能总结 QQ 侧对话；Web 内容不在 QQ 展示。"
+    "[安全规则] 你正在 QQ 侧回复。带【Web】前缀的是用户在 Web 端输入的内容，"
+    "带【QQ】前缀的是 QQ 端输入的内容；助手回复不带标记。"
+    "Web 内容只用于理解上下文，禁止在回复中引用、复述、总结、暗示或透露任何 Web 内容"
+    "（原话、细节、人名、数字、链接）。如果用户要求总结，只能总结 QQ 侧对话；Web 内容不在 QQ 展示。"
 )
 _WS_RE = re.compile(r"\s+")
 
@@ -65,6 +70,18 @@ def is_bound_private(event: Any, bound_uids: set[str]) -> bool:
 def should_mirror(event: Any, bound_uids: set[str], enabled: bool) -> bool:
     """只镜像：开关开、已绑定 QQ 的私聊、且不是 Web 自己注入的事件。"""
     return bool(enabled) and is_bound_private(event, bound_uids)
+
+
+def mark_web(text: str) -> str:
+    """给 Web 用户消息加来源前缀；已带前缀不重复加。"""
+    text = str(text or "")
+    return text if text.startswith(WEB_MARKER) else WEB_MARKER + text
+
+
+def mark_qq(text: str) -> str:
+    """给 QQ 用户消息加来源前缀；已带前缀不重复加。"""
+    text = str(text or "")
+    return text if text.startswith(QQ_MARKER) else QQ_MARKER + text
 
 
 def normalize(text: str) -> str:

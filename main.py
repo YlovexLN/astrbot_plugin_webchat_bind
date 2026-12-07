@@ -539,6 +539,11 @@ class WebChatBind(Star):
                     event.set_extra("_wcb_web_snips", snips)
                     event.set_extra("enable_streaming", False)
 
+                # 共享会话里给模型一个 QQ 来源标记；message_obj 不改，镜像/气泡保持原话
+                text = str(getattr(event, "message_str", "") or "")
+                if not text.lstrip().startswith("/"):
+                    event.message_str = qqs.mark_qq(text)
+
             # 同步开关只控制「是否镜像新消息」；出口安全检查始终按已有共享会话执行。
             if not self._sync_enabled():
                 return

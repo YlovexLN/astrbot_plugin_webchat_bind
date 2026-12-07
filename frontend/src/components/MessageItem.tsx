@@ -116,8 +116,8 @@ export function MessageItem({
   const [playing, setPlaying] = useState(false);
   const [audio, setAudio] = useState<HTMLAudioElement | null>(null);
   const [runOpen, setRunOpen] = useState(running);
-  // 流式时把思考正文直接摊开，落库后默认收起到「运行了 X 秒」里
-  const [thinkOpen, setThinkOpen] = useState(running);
+  // 思考正文默认收起；生成过程中也不自动展开，用户点「思考了 N 次」才展开
+  const [thinkOpen, setThinkOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copyHint, setCopyHint] = useState('');
   const [infoOpen, setInfoOpen] = useState(false);

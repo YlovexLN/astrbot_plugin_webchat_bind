@@ -22,6 +22,7 @@ from aiohttp import web
 from . import commands
 from . import config_profiles as profiles
 from . import events as ev
+from . import qq_sync as qqs
 from .auth import COOKIE_NAME, FAIL_DELAY
 from .sse import Broadcaster, ping_loop, ready_frame
 
@@ -468,6 +469,8 @@ class WebApi:
             lines.append("")
         lines.append("【现在的问题】" + text)
         pipeline_text = "\n".join(lines)
+        if self.plugin.is_qq_conv(user["uid"], thread["conv"]):
+            pipeline_text = qqs.mark_web(pipeline_text)
 
         try:
             self.plugin.inject_parts(
@@ -585,6 +588,11 @@ class WebApi:
                     prefix = self._quote_prefix(target)
                     if prefix:
                         pipeline_text = prefix + text
+
+        # 共享会话里给模型一个来源标记；display 仍是用户原话，气泡不显示标记。
+        # 命令不标记，避免 /reset 之类的指令匹配被前缀破坏。
+        if self.plugin.is_qq_conv(user["uid"], conv) and not pipeline_text.lstrip().startswith("/"):
+            pipeline_text = qqs.mark_web(pipeline_text)
 
         display = ([{"type": "text", "text": text}] if text else []) + media_parts
         user_msg = await self.store.append(user["uid"], conv, "user", display, None)

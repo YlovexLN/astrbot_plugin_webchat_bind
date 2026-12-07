@@ -77,6 +77,11 @@
   （面板显示「加载失败插件」）。数字一律用 `int`。本地的 `check_schema.py` 与打包前检查都会拦这个。
 - **原稿放 `assets/source/`、文件名用英文**：中文文件名在 CI、zip 打包和跨平台路径上容易出问题。
   打包发布时可用 `.gitattributes` 的 `export-ignore` 或打包脚本排除 `assets/source/`（约 4MB，运行不需要）。
+- **来源标记只加在模型上下文**：Web 在 `h_post_message` 的 `pipeline_text` 前加 `【Web】`；
+  QQ 在 `on_qq_private_message` 改 `event.message_str` 加 `【QQ】`。不要改 `message_obj`/`display`，
+  否则 Web/QQ 气泡会看到标记。以 `/` 开头的命令跳过，否则指令匹配会被前缀破坏。
+- **思考面板默认收起**：`MessageItem` 的 `thinkOpen` 不能再用 `useState(running)`，否则流式回复会自动展开；
+  只有用户点「思考了 N 次」才展开。
 - **QQ 出口检查依赖关闭流式**：共享会话里存在 Web 内容时，必须在 QQ 事件入口
   `set_extra("enable_streaming", False)`；否则回复逐字发到 QQ，`on_decorating_result` 来不及拦截。
   检查用 8-gram 原文命中，只挡原文/复述，模型改写后的内容不保证；`messages.source` 迁移默认 web，
