@@ -60,7 +60,33 @@ def build_message_id() -> str:
     return uuid.uuid4().hex
 
 
-def build_event(plugin, uid: str, nickname: str, conv: str, parts: list[dict[str, Any]], msg_id: str) -> "WebChatEvent":
+def qq_meta(platform_id: str) -> PlatformMetadata:
+    """与真实 QQ 事件同 umo，但 name 保持 webchat 以拿到结构化输出。
+
+    id 决定事件的 unified_msg_origin；name 决定内核是否下发
+    tool_call / agent_stats / reasoning，所以两者必须分开设置。
+    """
+    return PlatformMetadata(
+        name="webchat",
+        description=META.description,
+        id=platform_id or PLATFORM_NAME,
+        support_proactive_message=False,
+        support_streaming_message=True,
+    )
+
+
+def build_event(
+    plugin,
+    uid: str,
+    nickname: str,
+    conv: str,
+    parts: list[dict[str, Any]],
+    msg_id: str,
+    *,
+    platform_meta: PlatformMetadata | None = None,
+    session_id: str | None = None,
+    self_id: str = "",
+) -> "WebChatEvent":
     """把 web 端的 parts 变成一条 AstrBot 事件。媒体 part 需已带本地绝对路径 path。"""
     text = "".join(str(p.get("text") or "") for p in parts if p.get("type") == "text").strip()
     has_media = any(p.get("type") in ("image", "record") for p in parts)
@@ -69,10 +95,10 @@ def build_event(plugin, uid: str, nickname: str, conv: str, parts: list[dict[str
         text = "[图片]"
 
     abm = AstrBotMessage()
-    abm.self_id = PLATFORM_NAME
+    abm.self_id = self_id or PLATFORM_NAME
     abm.sender = MessageMember(uid, nickname)  # uid 就是 QQ 号字符串
     abm.type = MessageType.FRIEND_MESSAGE
-    abm.session_id = f"{PLATFORM_NAME}!{uid}!{conv}"
+    abm.session_id = session_id or f"{PLATFORM_NAME}!{uid}!{conv}"
     abm.message_id = msg_id
     abm.message_str = text
     abm.timestamp = int(time.time())
@@ -98,13 +124,15 @@ def build_event(plugin, uid: str, nickname: str, conv: str, parts: list[dict[str
     event = WebChatEvent(
         message_str=text,
         message_obj=abm,
-        platform_meta=EVENT_META,
+        platform_meta=platform_meta or EVENT_META,
         session_id=abm.session_id,
         plugin=plugin,
         msg_id=msg_id,
         conv=conv,
         uid=uid,
     )
+    # 所有 Web 注入事件都打标记：QQ 旁听钩子据此跳过，避免回环
+    event.set_extra("_wcb_web", True)
     event.is_wake = True
     event.is_at_or_wake_command = True  # 私聊语境，直接算唤醒，别去匹配唤醒词
     return event
@@ -206,6 +234,29 @@ class WebChatEvent(AstrMessageEvent):
     async def _deliver(self, chain: MessageChain) -> None:
         """流式增量直接交给平台发送逻辑。"""
         await AstrMessageEvent.send(self, chain)
+
+
+async def parts_from_components(components: list[Any], materialize) -> list[dict[str, Any]]:
+    """把 QQ 消息组件转成插件库里的 parts（文本为主，媒体尽力而为）。
+
+    materialize: async (kind, comp) -> part | None，由插件提供（存媒体/限流）。
+    """
+    parts: list[dict[str, Any]] = []
+    for comp in components or []:
+        if isinstance(comp, Plain):
+            text = clean_text(getattr(comp, "text", "") or "")
+            if text:
+                parts.append({"type": "text", "text": text})
+            continue
+        if isinstance(comp, (Image, Record)):
+            kind = "image" if isinstance(comp, Image) else "record"
+            part = None
+            try:
+                part = await materialize(kind, comp)
+            except Exception as exc:  # noqa: BLE001 - 单张媒体失败不能影响整条消息
+                logger.debug(f"[webchat_bind] 镜像媒体失败：{exc!r}")
+            parts.append(part or {"type": "text", "text": "[图片]" if kind == "image" else "[语音]"})
+    return parts
 
 
 def clean_text(text: str) -> str:

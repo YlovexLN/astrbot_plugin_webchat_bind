@@ -71,7 +71,9 @@ export function SettingsPage({
   onLogout: () => void;
 }) {
   const [copied, setCopied] = useState(false);
-  const umo = `webchat_bind:FriendMessage:webchat_bind!${chat.me?.uid ?? ''}!${chat.conv}`;
+  const umo =
+    chat.me?.umo ||
+    `webchat_bind:FriendMessage:webchat_bind!${chat.me?.uid ?? ''}!${chat.conv}`;
 
   async function copyUmo() {
     try {

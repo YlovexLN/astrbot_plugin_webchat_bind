@@ -8,6 +8,7 @@ import {
   type Delta,
   type Me,
   type Message,
+  type ProfileState,
   type SendOptions,
 } from '@/lib/api';
 import { useConvStream, type ConnState } from './useConvStream';
@@ -48,6 +49,9 @@ export function useChat() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [maxUploadMb, setMaxUploadMb] = useState(16);
   const [pluginVersion, setPluginVersion] = useState('—');
+  const [profiles, setProfiles] = useState<ProfileState | null>(null);
+  /** 配置请求序号：快速切会话时丢弃过期响应 */
+  const profileReq = useRef(0);
   const [streamSeq, setStreamSeq] = useState(0);
   const [deltas, setDeltas] = useState<Delta[]>([]);
   const [pendingReply, setPendingReply] = useState(false);
@@ -164,6 +168,8 @@ export function useChat() {
       setDeltas([]);
       setHasMore(false);
       setConv(next);
+      setProfiles(null);
+      const profileSeq = ++profileReq.current;
       if (me?.uid) rememberConv(me.uid, next);
       try {
         const res = await api.messages(next, undefined, 50);
@@ -186,6 +192,15 @@ export function useChat() {
         .me(next)
         .then(setMe)
         .catch(() => {});
+      // 配置文件按会话独立，切会话后重新取；失败就隐藏入口，不影响聊天
+      void api
+        .profiles(next)
+        .then((res) => {
+          if (profileReq.current === profileSeq) setProfiles(res);
+        })
+        .catch(() => {
+          if (profileReq.current === profileSeq) setProfiles(null);
+        });
     },
     [refreshConversations, clearPending, me?.uid],
   );
@@ -281,12 +296,32 @@ export function useChat() {
     return meRes;
   }, []);
 
+  const refreshProfiles = useCallback(async () => {
+    if (!conv) return;
+    const seq = ++profileReq.current;
+    const res = await api.profiles(conv);
+    if (profileReq.current === seq) setProfiles(res);
+  }, [conv]);
+
+  const applyProfile = useCallback(
+    async (id: string) => {
+      if (!conv) throw new Error('还没有选择会话');
+      const res = await api.setProfile(conv, id);
+      setProfiles((prev) => (prev ? { ...prev, selected: res.selected } : prev));
+      // 配置可能带不同人格，顺手刷新一次标题
+      void api.me(conv).then(setMe).catch(() => {});
+    },
+    [conv],
+  );
+
   const logout = useCallback(async () => {
     await api.logout().catch(() => {});
     setMe(null);
     setMessages([]);
     setDeltas([]);
     setConversations([]);
+    setProfiles(null);
+    profileReq.current += 1;
     seen.current = new Set();
     latestSeq.current = 0;
     clearPending();
@@ -335,6 +370,7 @@ export function useChat() {
       loadingMore,
       maxUploadMb,
       pluginVersion,
+      profiles,
       signedIn: !!me,
       send,
       loadOlder,
@@ -345,6 +381,8 @@ export function useChat() {
       createConversation,
       renameConversation,
       deleteConversation,
+      refreshProfiles,
+      applyProfile,
     }),
     [
       me,
@@ -361,6 +399,7 @@ export function useChat() {
       loadingMore,
       maxUploadMb,
       pluginVersion,
+      profiles,
       refreshMe,
       send,
       loadOlder,
@@ -370,6 +409,8 @@ export function useChat() {
       createConversation,
       renameConversation,
       deleteConversation,
+      refreshProfiles,
+      applyProfile,
     ],
   );
 }

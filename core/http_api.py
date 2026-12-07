@@ -20,11 +20,14 @@ from urllib.parse import urlsplit
 from aiohttp import web
 
 from . import commands
+from . import config_profiles as profiles
 from . import events as ev
 from .auth import COOKIE_NAME, FAIL_DELAY
 from .sse import Broadcaster, ping_loop, ready_frame
 
 PAGE_LIMIT = 50
+# 会话 id：与创建会话时的规则一致，同时拒绝 ':' / '!'，避免拼出非法 umo
+_CONV_RE = re.compile(r"[A-Za-z0-9_-]{1,64}")
 # index.html 里的 /assets/... 引用，兼容构建期已加上 CDN 前缀的产物
 _ASSET_REF_RE = re.compile(
     r"""(?:src|href)\s*=\s*["'](?:(?:https?:)?//[^"'\s/]+)?(/assets/[^"']+)["']"""
@@ -102,6 +105,8 @@ class WebApi:
         app.router.add_post("/api/logout", self.h_logout)
         app.router.add_get("/api/me", self.h_me)
         app.router.add_get("/api/config", self.h_public_config)
+        app.router.add_get("/api/config/profile", self.h_get_profile)
+        app.router.add_post("/api/config/profile", self.h_set_profile)
         app.router.add_get("/api/commands", self.h_commands)
         app.router.add_post("/api/account", self.h_update_account)
         app.router.add_get("/api/conversations", self.h_conversations)
@@ -229,8 +234,17 @@ class WebApi:
             return _json({"error": "未登录"}, 401)
         conv = str(request.query.get("conv") or "").strip()
         persona = await self.plugin.resolve_persona(conv, user["uid"])
+        umo = self.plugin.effective_umo(user["uid"], conv) if conv else ""
+        source = "qq" if conv and self.plugin.is_qq_conv(user["uid"], conv) else "web"
         return _json(
-            {"uid": user["uid"], "name": user["name"], "account": user["account"], **persona}
+            {
+                "uid": user["uid"],
+                "name": user["name"],
+                "account": user["account"],
+                **persona,
+                "umo": umo,
+                "source": source,
+            }
         )
 
     async def h_public_config(self, request: web.Request) -> web.Response:
@@ -241,6 +255,58 @@ class WebApi:
                 "version": _plugin_version(str(self.web_dir.parent / "metadata.yaml")),
             }
         )
+
+    async def h_get_profile(self, request: web.Request) -> web.Response:
+        """当前会话生效的配置文件与全部可选配置。"""
+        user = self._require_user(request)
+        if not user:
+            return _json({"error": "未登录"}, 401)
+        conv = str(request.query.get("conv") or "").strip()
+        if not conv:
+            return _json({"error": "缺少 conv"}, 400)
+        if not _CONV_RE.fullmatch(conv):
+            return _json({"error": "会话 id 不合法"}, 400)
+        if not profiles.supported(self.plugin):
+            return _json({"supported": False, "items": [], "selected": None})
+        try:
+            items = profiles.list_profiles(self.plugin)
+        except profiles.ProfileError as exc:
+            self.logger.warning(f"[webchat_bind] 读取配置文件列表失败：{exc}")
+            return _json({"error": str(exc)}, 500)
+        umo = self.plugin.effective_umo(user["uid"], conv)
+        selected = profiles.resolve_profile(self.plugin, umo)
+        return _json({"supported": True, "items": items, "selected": selected})
+
+    async def h_set_profile(self, request: web.Request) -> web.Response:
+        """把当前会话切到指定配置文件（写内核 umo 路由）。"""
+        user = self._require_user(request)
+        if not user:
+            return _json({"error": "未登录"}, 401)
+        if not self._check_origin(request):
+            return _json({"error": "来源校验失败"}, 403)
+        body = await self._body(request)
+        conv = str(body.get("conv") or "").strip()
+        conf_id = str(body.get("id") or "").strip()
+        if not conv:
+            return _json({"error": "缺少 conv"}, 400)
+        if not _CONV_RE.fullmatch(conv):
+            return _json({"error": "会话 id 不合法"}, 400)
+        if not conf_id:
+            return _json({"error": "缺少配置文件 id"}, 400)
+        if not profiles.supported(self.plugin):
+            return _json({"error": "当前 AstrBot 不支持配置文件切换"}, 400)
+        umo = self.plugin.effective_umo(user["uid"], conv)
+        try:
+            selected = await profiles.apply_profile(self.plugin, umo, conf_id)
+        except profiles.ProfileError as exc:
+            return _json({"error": str(exc)}, 400)
+        except Exception as exc:  # noqa: BLE001
+            self.logger.error(f"[webchat_bind] 切换配置文件失败：{exc!r}")
+            return _json({"error": "切换配置失败"}, 500)
+        self.logger.info(
+            f"[webchat_bind] {user['account']} 会话 {conv} 配置 -> {selected.get('id')}"
+        )
+        return _json({"ok": True, "selected": selected})
 
     async def h_commands(self, request: web.Request) -> web.Response:
         user = self._require_user(request)
@@ -294,6 +360,9 @@ class WebApi:
         if not user:
             return _json({"error": "未登录"}, 401)
         rows = await self.store.conversations(user["uid"])
+        qq_convs = self.plugin.qq_conv_set(user["uid"])
+        for item in rows:
+            item["source"] = "qq" if item.get("conv") in qq_convs else "web"
         return _json({"items": rows})
 
     async def h_create_conversation(self, request: web.Request) -> web.Response:

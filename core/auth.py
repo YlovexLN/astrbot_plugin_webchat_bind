@@ -246,6 +246,15 @@ class AuthManager:
             "nickname": str(rec.get("nickname") or ""),
         }
 
+    def bound_uids(self) -> set[str]:
+        """所有已绑定账号的 QQ 号；QQ 私聊同步只认这些发送者。"""
+        out: set[str] = set()
+        for rec in self._accounts.values():
+            uid = str(rec.get("uid") or "").strip()
+            if uid:
+                out.add(uid)
+        return out
+
     def update_profile(
         self,
         account: str,

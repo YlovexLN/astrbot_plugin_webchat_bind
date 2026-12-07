@@ -77,3 +77,16 @@
   （面板显示「加载失败插件」）。数字一律用 `int`。本地的 `check_schema.py` 与打包前检查都会拦这个。
 - **原稿放 `assets/source/`、文件名用英文**：中文文件名在 CI、zip 打包和跨平台路径上容易出问题。
   打包发布时可用 `.gitattributes` 的 `export-ignore` 或打包脚本排除 `assets/source/`（约 4MB，运行不需要）。
+- **QQ 出口检查依赖关闭流式**：共享会话里存在 Web 内容时，必须在 QQ 事件入口
+  `set_extra("enable_streaming", False)`；否则回复逐字发到 QQ，`on_decorating_result` 来不及拦截。
+  检查用 8-gram 原文命中，只挡原文/复述，模型改写后的内容不保证；`messages.source` 迁移默认 web，
+  老 QQ 镜像消息会被当成 Web（保守）。
+- **QQ 私聊同步共用 QQ 的 umo**：Web 在「QQ 私聊」里注入的事件 platform id 是 QQ 适配器的，
+  name 仍是 `webchat`（否则拿不到 tool_call/agent_stats）。其他插件会把它当 QQ 事件处理（记忆/人设通常想要），
+  这是共用上下文换来的代价；回复不外发靠 `WebChatEvent.send` + 基类空实现，**不要**换成适配器的事件类。
+  旁听只处理绑定 uid 的私聊；开关关闭时不新增映射，群聊/陌生 QQ 一律忽略。
+- **配置切换要写 umo 路由，不能改事件**：内核在 pipeline 开始时按 `event.unified_msg_origin` 取配置快照，
+  所以切换动作必须写 `ucr.update_route(umo, conf_id)`（默认配置则删路由），且只对**之后**的消息生效。
+  不要复制配置文件内容，也不要把 `platform_meta.id` 改掉来绕路由——那会破坏记忆与会话隔离。
+  列表/生效项分别用 `astrbot_config_mgr.get_conf_list()` 与 `get_conf_info(umo)`；缺 `astrbot_config_mgr` / `ucr`
+  时（老版本内核）隐藏入口，不要让接口报错。

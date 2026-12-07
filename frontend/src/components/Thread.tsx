@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { MessageItem } from './MessageItem';
 import { PendingReply } from './PendingReply';
 import { Composer, type ComposerHandle } from './Composer';
+import { ConfigSwitcher } from './ConfigSwitcher';
 import { SelectionPopup } from './SelectionPopup';
 import { cn } from '@/lib/utils';
 
@@ -145,10 +146,26 @@ export function Thread({
           >
             {chat.me?.persona_name || chat.me?.persona_id || '未指定人格'}
           </h1>
-          <p className="num truncate font-mono text-[0.625rem] text-muted-foreground">
-            {chat.conv ? `会话 ${chat.conv.split('!').pop() ?? chat.conv}` : ''}
+          <p
+            className={cn(
+              'truncate text-[0.625rem] text-muted-foreground',
+              chat.me?.source === 'qq' ? 'font-sans' : 'num font-mono',
+            )}
+          >
+            {chat.me?.source === 'qq' ? (
+              <>
+                <span>QQ 私聊</span>
+                <span className="hidden sm:inline"> · 回复不会发到 QQ</span>
+                <span className="sm:hidden"> · 不发 QQ</span>
+              </>
+            ) : chat.conv ? (
+              `会话 ${chat.conv.split('!').pop() ?? chat.conv}`
+            ) : (
+              ''
+            )}
           </p>
         </div>
+        <ConfigSwitcher chat={chat} />
         {onToggleTheme && (
           <Button
             variant="ghost"
@@ -280,6 +297,7 @@ export function Thread({
         sending={chat.sending}
         maxUploadMb={chat.maxUploadMb}
         quote={quote}
+        hint={chat.me?.source === 'qq' ? '发消息…（只留在 Web，不会发到 QQ）' : undefined}
         onClearQuote={() => setQuote(null)}
         onSend={send}
       />

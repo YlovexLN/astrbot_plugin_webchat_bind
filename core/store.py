@@ -70,7 +70,8 @@ _SCHEMA = (
         role TEXT NOT NULL,
         parts TEXT NOT NULL,
         ts INTEGER NOT NULL,
-        msg_id TEXT
+        msg_id TEXT,
+        source TEXT NOT NULL DEFAULT 'web'
     )
     """,
     """
@@ -80,6 +81,18 @@ _SCHEMA = (
         title TEXT NOT NULL,
         updated_ts INTEGER NOT NULL,
         PRIMARY KEY(uid, conv)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS qq_links(
+        uid TEXT PRIMARY KEY,
+        conv TEXT NOT NULL,
+        platform_id TEXT NOT NULL,
+        session_id TEXT NOT NULL,
+        umo TEXT NOT NULL,
+        bot_id TEXT,
+        sender_name TEXT,
+        updated_ts INTEGER NOT NULL
     )
     """,
     """
@@ -129,6 +142,7 @@ def _row_to_message(row: sqlite3.Row) -> dict[str, Any]:
         "parts": _loads(row["parts"]),
         "ts": row["ts"],
         "msg_id": row["msg_id"],
+        "source": row["source"],
     }
 
 
@@ -154,6 +168,11 @@ class Store:
         conn.execute("PRAGMA busy_timeout=5000")
         for stmt in _SCHEMA:
             conn.execute(stmt)
+        # 老库补 source 列（消息来源：web / qq）
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(messages)")}
+        if "source" not in columns:
+            conn.execute("ALTER TABLE messages ADD COLUMN source TEXT NOT NULL DEFAULT 'web'")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_conv_source ON messages(conv, source)")
         conn.commit()
         self._conn = conn
 
@@ -171,12 +190,13 @@ class Store:
         role: str,
         parts: list[dict[str, Any]],
         msg_id: str | None,
+        source: str = "web",
     ) -> dict[str, Any]:
         assert self._conn is not None, "store 未初始化"
         ts = int(time.time() * 1000)
         cur = self._conn.execute(
-            "INSERT INTO messages(uid, conv, role, parts, ts, msg_id) VALUES(?,?,?,?,?,?)",
-            (uid, conv, role, _dumps(parts), ts, msg_id),
+            "INSERT INTO messages(uid, conv, role, parts, ts, msg_id, source) VALUES(?,?,?,?,?,?,?)",
+            (uid, conv, role, _dumps(parts), ts, msg_id, source),
         )
         self._conn.commit()
         return {
@@ -187,6 +207,7 @@ class Store:
             "parts": parts,
             "ts": ts,
             "msg_id": msg_id,
+            "source": source,
         }
 
     async def append(
@@ -197,6 +218,7 @@ class Store:
         parts: list[dict[str, Any]],
         msg_id: str | None = None,
         display: list[dict[str, Any]] | None = None,
+        source: str = "web",
     ) -> dict[str, Any]:
         """落一条消息。display 是给前端看的样子；不传就和 parts 一致。
 
@@ -207,8 +229,9 @@ class Store:
         stored = [p for p in stored if isinstance(p, dict) and p.get("type") in ALLOWED_PARTS]
         if not stored:
             raise ValueError("消息内容为空")
+        source = "qq" if str(source) == "qq" else "web"
         async with self._lock:
-            return await asyncio.to_thread(self._insert_sync, uid, conv, role, stored, msg_id)
+            return await asyncio.to_thread(self._insert_sync, uid, conv, role, stored, msg_id, source)
 
     def _history_sync(self, conv: str, before_seq: int | None, limit: int) -> list[dict[str, Any]]:
         assert self._conn is not None, "store 未初始化"
@@ -273,6 +296,39 @@ class Store:
     async def conversations(self, uid: str) -> list[dict[str, Any]]:
         return await asyncio.to_thread(self._conversations_sync, uid)
 
+    def _recent_web_sync(self, conv: str, limit: int, max_chars: int) -> list[str]:
+        assert self._conn is not None, "store 未初始化"
+        rows = self._conn.execute(
+            "SELECT parts FROM messages WHERE conv=? AND source='web' ORDER BY seq DESC LIMIT ?",
+            (conv, max(1, min(int(limit or 20), 200))),
+        ).fetchall()
+        out: list[str] = []
+        total = 0
+        cap = max(200, min(int(max_chars or 6000), 50000))
+        for row in rows:
+            texts = [
+                str(p.get("text") or "").strip()
+                for p in _loads(row["parts"])
+                if p.get("type") == PART_TEXT and str(p.get("text") or "").strip()
+            ]
+            text = "\n".join(texts)
+            if not text:
+                continue
+            remaining = cap - total
+            if remaining <= 0:
+                break
+            if len(text) > remaining:
+                text = text[:remaining]
+            out.append(text)
+            total += len(text)
+            if total >= cap:
+                break
+        return out
+
+    async def recent_web(self, conv: str, limit: int = 20, max_chars: int = 6000) -> list[str]:
+        """该会话里 source=web 的最近文本片段（供 QQ 出口检查用）。"""
+        return await asyncio.to_thread(self._recent_web_sync, conv, limit, max_chars)
+
     def _since_sync(self, conv: str, last_seq: int, limit: int) -> list[dict[str, Any]]:
         assert self._conn is not None, "store 未初始化"
         rows = self._conn.execute(
@@ -333,6 +389,88 @@ class Store:
     async def set_title(self, uid: str, conv: str, title: str) -> None:
         """重命名会话；传空字符串等于恢复成用首条消息做标题。"""
         await asyncio.to_thread(self._set_title_sync, uid, conv, title)
+
+    def _ensure_title_sync(self, uid: str, conv: str, title: str) -> None:
+        assert self._conn is not None, "store 未初始化"
+        title = (title or "").strip()[:120]
+        if not title:
+            return
+        self._conn.execute(
+            "INSERT INTO conv_titles(uid, conv, title, updated_ts) VALUES(?,?,?,?) "
+            "ON CONFLICT(uid, conv) DO NOTHING",
+            (uid, conv, title, int(time.time() * 1000)),
+        )
+        self._conn.commit()
+
+    async def ensure_title(self, uid: str, conv: str, title: str) -> None:
+        """只在会话还没有标题时写入，不覆盖用户改名。"""
+        await asyncio.to_thread(self._ensure_title_sync, uid, conv, title)
+
+    # ---------- QQ 私聊同步 ----------
+
+    def _list_qq_links_sync(self) -> dict[str, dict[str, Any]]:
+        assert self._conn is not None, "store 未初始化"
+        rows = self._conn.execute("SELECT * FROM qq_links").fetchall()
+        # 只返回业务字段：updated_ts 不参与映射比较，否则每条消息都会被判成“变了”
+        return {
+            row["uid"]: {
+                "uid": row["uid"],
+                "conv": row["conv"],
+                "platform_id": row["platform_id"],
+                "session_id": row["session_id"],
+                "umo": row["umo"],
+                "bot_id": row["bot_id"] or "",
+                "sender_name": row["sender_name"] or "",
+            }
+            for row in rows
+        }
+
+    async def list_qq_links(self) -> dict[str, dict[str, Any]]:
+        return await asyncio.to_thread(self._list_qq_links_sync)
+
+    def _upsert_qq_link_sync(
+        self,
+        uid: str,
+        conv: str,
+        platform_id: str,
+        session_id: str,
+        umo: str,
+        bot_id: str = "",
+        sender_name: str = "",
+    ) -> None:
+        assert self._conn is not None, "store 未初始化"
+        self._conn.execute(
+            "INSERT INTO qq_links(uid, conv, platform_id, session_id, umo, bot_id, sender_name, updated_ts) "
+            "VALUES(?,?,?,?,?,?,?,?) "
+            "ON CONFLICT(uid) DO UPDATE SET conv=excluded.conv, platform_id=excluded.platform_id, "
+            "session_id=excluded.session_id, umo=excluded.umo, bot_id=excluded.bot_id, "
+            "sender_name=excluded.sender_name, updated_ts=excluded.updated_ts",
+            (
+                uid,
+                conv,
+                platform_id,
+                session_id,
+                umo,
+                bot_id or "",
+                sender_name or "",
+                int(time.time() * 1000),
+            ),
+        )
+        self._conn.commit()
+
+    async def upsert_qq_link(
+        self,
+        uid: str,
+        conv: str,
+        platform_id: str,
+        session_id: str,
+        umo: str,
+        bot_id: str = "",
+        sender_name: str = "",
+    ) -> None:
+        await asyncio.to_thread(
+            self._upsert_qq_link_sync, uid, conv, platform_id, session_id, umo, bot_id, sender_name
+        )
 
     # ---------- 分支（Thread） ----------
     #

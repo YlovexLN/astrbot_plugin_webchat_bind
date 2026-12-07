@@ -23,3 +23,28 @@
 
 评估过：本机无 Rust + MSVC，且 Tauri 只是 WebView 外壳，不改变界面观感；还引入跨域与鉴权改造。
 用户确认「只做前端，不做 app」。
+
+## 2026-12-07 QQ 出口安全：共享会话 + 发送前拦截
+
+用户确认允许共享同一段内核会话，模型内部总结可含 Web；只要求 QQ 发出去的消息不含 Web。
+做法：QQ 事件入口查 `recent_web`（source=web 的共享会话消息），存在 Web 时
+`event.set_extra("enable_streaming", False)`；`on_llm_request` 给 QQ 请求加“禁止输出 Web”规则；
+`on_decorating_result` 用 8-gram 原文命中检查，命中整条替换为 SAFE_TEXT。
+`messages` 增加 source=web|qq 并迁移老库。限制：只挡原文/复述，改写不保证；流式必须关。
+
+## 2026-12-07 QQ 私聊同步：共用 QQ 的 umo，但回复只留 Web
+
+用户要求 Web 能看到 QQ 里聊了什么、回复不发到 QQ。做法：插件旁听绑定 QQ 的私聊入站
+（@filter.event_message_type）与 bot 出站（@filter.after_message_sent，流式用 on_llm_response 文本兜底），
+写 qq_links(uid -> conv/platform_id/session_id/umo) 并镜像到 Web 的「QQ 私聊」会话。
+Web 在该会话发消息时用真实 QQ 的 umo 注入（platform id = QQ 适配器，name 仍保持 webchat），
+因此模型与 QQ 共用上下文；回复由 WebChatEvent 覆写的 send 只推 Web，基类 send 是空实现，不会到 QQ。
+只处理绑定 QQ 的私聊，默认关闭，不做历史回填。
+
+## 2026-12-07 配置切换按会话走内核 umo 路由
+
+参考官方 webchat 的 `ConfigSelector`：它把当前会话的 umo 写进内核 `UmopConfigRouter`。
+插件采用同一机制（`context.astrbot_config_mgr` 的 `get_conf_list/get_conf_info` 读，
+`ucr.update_route/delete_route` 写），**不复制配置、不改内核、不新增插件配置项**。
+切换粒度是单个会话（用户确认）；选「默认配置」等于删除该 umo 的路由。
+内核没有这些对象时入口隐藏。切换只对之后的 pipeline 执行生效，正在生成的回复不受影响。

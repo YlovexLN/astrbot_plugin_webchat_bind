@@ -23,6 +23,12 @@
     "hint": "每行一个：账号:密码:QQ号:昵称。密码建议 16 位以上随机串。改密码后在插件管理里重载本插件即可生效",
     "default": ""
   },
+  "qq_sync": {
+    "type": "bool",
+    "description": "同步 QQ 私聊到 Web",
+    "hint": "开启后，绑定 QQ 与机器人的私聊会镜像到 Web 的「QQ 私聊」会话；Web 回复只留在 Web，不会发到 QQ。需要先在 QQ 里发一条消息来建立会话。关闭后不再同步新消息，已建立的会话仍与 QQ 共用上下文。",
+    "default": false
+  },
   "public_origin": {
     "type": "string",
     "description": "对外访问地址",

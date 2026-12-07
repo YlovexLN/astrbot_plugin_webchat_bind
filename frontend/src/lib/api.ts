@@ -37,11 +37,15 @@ export type Message = {
   parts: Part[];
   ts: number;
   msg_id?: string | null;
+  /** qq = 从 QQ 私聊镜像来的消息；web = Web 端产生 */
+  source?: 'qq' | 'web';
 };
 
 export type Conversation = {
   /** 用户自定义标题，空表示用首条消息自动生成 */
   title?: string;
+  /** qq = 从 QQ 私聊镜像过来的会话 */
+  source?: 'qq' | 'web';
   conv: string;
   last_seq: number;
   ts: number;
@@ -66,10 +70,23 @@ export type ThreadMessage = {
   ts: number;
 };
 
+export type ConfigProfile = { id: string; name: string };
+
+/** AstrBot 配置文件（profile）列表与当前会话生效项 */
+export type ProfileState = {
+  supported: boolean;
+  items: ConfigProfile[];
+  selected: ConfigProfile | null;
+};
+
 export type Me = {
   uid: string;
   name: string;
   account: string;
+  /** 这条会话真正使用的 umo（QQ 私聊会话是 QQ 的 umo） */
+  umo?: string;
+  /** qq = 这条会话与 QQ 私聊共用上下文 */
+  source?: 'qq' | 'web';
   /** 这条会话生效的 persona id（内核未提供时为 null） */
   persona_id?: string | null;
   persona_name?: string | null;
@@ -114,6 +131,13 @@ export const api = {
     }),
   logout: () => request<{ ok: boolean }>('/api/logout', { method: 'POST' }),
   publicConfig: () => request<{ max_upload_mb: number; platform: string; version?: string }>('/api/config'),
+  profiles: (conv: string) =>
+    request<ProfileState>(`/api/config/profile?conv=${encodeURIComponent(conv)}`),
+  setProfile: (conv: string, id: string) =>
+    request<{ ok: boolean; selected: ConfigProfile }>('/api/config/profile', {
+      method: 'POST',
+      body: JSON.stringify({ conv, id }),
+    }),
   commands: (q = '') => request<{ items: Command[] }>(`/api/commands?q=${encodeURIComponent(q)}`),
   updateAccount: (payload: {
     current_password: string;
