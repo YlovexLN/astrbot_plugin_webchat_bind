@@ -10,9 +10,19 @@ const PHRASES = ['马上就来～', '正在赶来的路上', '这就回你～', 
 
 export function PendingReply() {
   const [index, setIndex] = useState(() => Math.floor(Math.random() * PHRASES.length));
+  // 等待秒数：和运行标题一致，从 1 秒开始每秒递增；占位卸载即停止
+  const [elapsed, setElapsed] = useState(0);
 
   useEffect(() => {
     const timer = window.setInterval(() => setIndex((i) => (i + 1) % PHRASES.length), 2400);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const started = Date.now();
+    const timer = window.setInterval(() => {
+      setElapsed(Math.max(0, Math.floor((Date.now() - started) / 1000)));
+    }, 1000);
     return () => window.clearInterval(timer);
   }, []);
 
@@ -30,6 +40,11 @@ export function PendingReply() {
             <span />
             <span />
           </span>
+          {elapsed > 0 && (
+            <span className="num shrink-0 text-[0.6875rem] tabular-nums" data-testid="pending-timer">
+              {elapsed} 秒
+            </span>
+          )}
         </span>
       </div>
     </div>

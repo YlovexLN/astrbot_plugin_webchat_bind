@@ -85,7 +85,9 @@
   右键**不要**自定义菜单/不要 preventDefault：只让 `onContextMenu` 把焦点放到 textarea，
   浏览器原生「粘贴」触发的 `paste` 会复用 `onPaste`。
 - **Token 总消耗要单独显示**：取 `usage.total`，放在 meta 行时间之后，不要只塞进 info popover；
-  单位偏好存 `localStorage` 的 `wcb.prefs.tokenUnit`（默认 `en`），格式化用 `formatTokenTotal`（英文 K/M/B、中文 万/亿）。
+  单位偏好存 `localStorage` 的 `wcb.prefs.tokenUnit`（默认 `en`），格式化用 `formatTokenTotal`（英文始终 M、中文 万/亿）。
+- **等待占位也要计时**：`PendingReply`（首 token 前的「正在赶来的路上」）与 `MessageItem` 的运行标题是两套组件，
+  加计时必须两边都改，否则等待阶段看不到秒数。
 - **运行标题的等待点与计时**：三个点放在 `runLabel` 之后；实时秒数用 `elapsed` 状态 +
   `setInterval` 每秒算，`running=false` 时清掉。不要用 `usage.duration` 做实时计时（它要落库后才有）。
 - **运行标题与思考卡片必须同宽**：bot 消息列在非 mine 时用 `w-full`，运行标题也用 `w-full`；

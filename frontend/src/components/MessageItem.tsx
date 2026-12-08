@@ -110,7 +110,7 @@ export function MessageItem({
   showTools?: boolean;
   /** 这条回复还在生成中（流式气泡）：运行标题带动画、详情自动展开 */
   running?: boolean;
-  /** token 总消耗单位：en=K/M/B，zh=万/亿 */
+  /** token 总消耗单位：en=M，zh=万/亿 */
   tokenUnit?: TokenUnit;
   /** 用户消息：这条是模型回复过程中插进来的 */
   interjected?: boolean;

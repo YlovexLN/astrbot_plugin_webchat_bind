@@ -153,11 +153,7 @@ export function Thread({
             )}
           >
             {chat.me?.source === 'qq' ? (
-              <>
-                <span>QQ 私聊</span>
-                <span className="hidden sm:inline"> · 回复不会发到 QQ</span>
-                <span className="sm:hidden"> · 不发 QQ</span>
-              </>
+              <span>QQ 私聊</span>
             ) : chat.conv ? (
               `会话 ${chat.conv.split('!').pop() ?? chat.conv}`
             ) : (
@@ -299,7 +295,6 @@ export function Thread({
         sending={chat.sending}
         maxUploadMb={chat.maxUploadMb}
         quote={quote}
-        hint={chat.me?.source === 'qq' ? '发消息…（只留在 Web，不会发到 QQ）' : undefined}
         onClearQuote={() => setQuote(null)}
         onSend={send}
       />

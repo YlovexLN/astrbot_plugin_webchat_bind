@@ -233,7 +233,7 @@ export function SettingsPage({
                 <div className="min-w-0">
                   <p className="text-xs">Token 单位</p>
                   <p className="mt-0.5 text-[0.6875rem] text-muted-foreground">
-                    总消耗使用英文 K/M/B 或中文 万/亿；默认英文
+                    总消耗使用英文 M 或中文 万/亿；默认英文
                   </p>
                 </div>
                 <div

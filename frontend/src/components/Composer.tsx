@@ -23,14 +23,12 @@ type Props = {
   sending?: boolean;
   maxUploadMb: number;
   quote: { seq: number; text: string } | null;
-  /** 会话级提示，例如「QQ 私聊：回复只留在 Web」 */
-  hint?: string;
   onClearQuote: () => void;
   onSend: (text: string, media: Pick<SendOptions, 'images' | 'records'>) => Promise<void>;
 };
 
 export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
-  { disabled, sending, maxUploadMb, quote, hint, onClearQuote, onSend },
+  { disabled, sending, maxUploadMb, quote, onClearQuote, onSend },
   ref,
 ) {
   const [text, setText] = useState('');
@@ -326,13 +324,9 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             placeholder={
               disabled
                 ? '未连接'
-                : hint
-                  ? narrow
-                    ? '发消息…（只留在 Web）'
-                    : hint
-                  : narrow
-                    ? '发消息…'
-                    : '发消息…（Enter 发送，Shift+Enter 换行）'
+                : narrow
+                  ? '发消息…'
+                  : '发消息…（Enter 发送，Shift+Enter 换行）'
             }
             aria-label="消息输入框"
             onChange={(e) => {

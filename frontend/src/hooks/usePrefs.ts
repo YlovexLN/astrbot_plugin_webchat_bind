@@ -8,7 +8,7 @@ export type Prefs = {
   showTools: boolean;
   /** 侧栏折叠：桌面端收起为图标条 */
   sidebarCollapsed: boolean;
-  /** token 总消耗单位：en=K/M/B，zh=万/亿 */
+  /** token 总消耗单位：en=M，zh=万/亿 */
   tokenUnit: TokenUnit;
 };
 
