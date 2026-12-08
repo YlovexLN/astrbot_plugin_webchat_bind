@@ -99,6 +99,21 @@ class Broadcaster:
 
     # ---------- 广播 ----------
 
+    def publish_global(self, event: str, payload: dict[str, Any]) -> None:
+        """推给所有在线连接（不区分会话）。
+
+        用于「内核换了会话」这类跨会话通知：订阅是按 conv 分的，
+        新会话还没有任何订阅者，必须走全局广播。
+        """
+        streams = [stream for bucket in self._subs.values() for stream in bucket]
+        if not streams:
+            return
+        data = _frame(event, payload)
+        for stream in streams:
+            task = asyncio.create_task(self._safe_write("", stream, data))
+            self._tasks.add(task)
+            task.add_done_callback(self._tasks.discard)
+
     def publish(self, messages: list[dict[str, Any]], event: str = "message") -> None:
         """把新消息推给所有订阅者。同步方法：调用方（worker）负责不阻塞。
 

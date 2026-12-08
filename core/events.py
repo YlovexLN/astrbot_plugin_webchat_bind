@@ -133,8 +133,10 @@ def build_event(
     )
     # 所有 Web 注入事件都打标记：QQ 旁听钩子据此跳过，避免回环
     event.set_extra("_wcb_web", True)
-    event.is_wake = True
-    event.is_at_or_wake_command = True  # 私聊语境，直接算唤醒，别去匹配唤醒词
+    # 不要在这里预置 is_wake / is_at_or_wake_command：
+    # 内核 WakingCheckStage 用 `for wake_prefix in [] if is_wake else wake_prefixes`
+    # 决定是否剥离唤醒前缀，预置 True 会让整个剥离循环被跳过，"/new" 永远匹配不到指令。
+    # 交给内核正常唤醒判定：私聊分支会把两者置 True，并顺手剥掉 "/"。
     return event
 
 
@@ -168,6 +170,18 @@ class WebChatEvent(AstrMessageEvent):
                 await self._plugin.on_reply(self._msg_id, self.session_id, self._web_conv, self._web_uid, message)
         except Exception as exc:  # noqa: BLE001 - 抓回复失败绝不能中断内核自己的发送
             logger.debug(f"[webchat_bind] on_reply 出错：{exc!r}")
+        # /new 之类只改内核的 conversation_id；这里比对 cid，变了就让 Web 端换会话。
+        # 放在发送后、且用 msg_id 去重：指令回执也走 send，只处理一次。
+        try:
+            await self._plugin.maybe_switch_conv(
+                self._web_uid,
+                self._web_conv,
+                self._msg_id,
+                self.unified_msg_origin,
+                message,
+            )
+        except Exception as exc:  # noqa: BLE001 - 切换失败绝不能影响内核发送
+            logger.debug(f"[webchat_bind] 会话切换检查出错：{exc!r}")
         await super().send(message)
 
     async def _take_reasoning(self) -> None:

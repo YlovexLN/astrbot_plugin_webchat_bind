@@ -38,6 +38,8 @@ PLATFORM_NAME = ev.PLATFORM_NAME
 
 QUEUE_MAX = 512
 LOG_PREFIX = "[webchat_bind]"
+# 内核 /new 之后，Web 端为这次切换新建会话的默认标题
+NEW_CONV_TITLE = "新对话"
 
 
 class WebChatBind(Star):
@@ -80,6 +82,10 @@ class WebChatBind(Star):
         self._turn_started: dict[str, float] = {}
         # QQ 私聊同步：uid -> link（conv/platform_id/session_id/umo/bot_id）
         self._qq_links: dict[str, dict[str, Any]] = {}
+        # umo -> 最近一次见到的内核 conversation_id；变了说明执行过 /new 之类
+        self._conv_cid: dict[str, str] = {}
+        # msg_id 已经处理过 cid 切换，避免流式多段重复处理
+        self._cid_checked: set[str] = set()
         self._sync_queue: asyncio.Queue[dict[str, Any]] = asyncio.Queue(maxsize=256)
         self._sync_tasks: list[asyncio.Task] = []
         self._sync_persist_tasks: set[asyncio.Task] = set()
@@ -215,6 +221,12 @@ class WebChatBind(Star):
             msg_id=msg_id,
             **extra_kwargs,
         )
+        # 记下注入前该 umo 的 cid 作为基线：回复阶段再比对，就能知道内核有没有换会话
+        umo = event.unified_msg_origin
+        if umo not in self._conv_cid:
+            cid = self._curr_cid(umo)
+            if cid:
+                self._conv_cid[umo] = cid
         self.context.get_event_queue().put_nowait(event)
         self.logger.debug(f"{LOG_PREFIX} 注入 seq={seq} umo={event.unified_msg_origin}")
 
@@ -392,6 +404,95 @@ class WebChatBind(Star):
     def qq_conv_set(self, uid: str) -> set[str]:
         link = self._qq_links.get(str(uid))
         return {str(link["conv"])} if link and link.get("conv") else set()
+
+    # ---------- 内核会话切换（/new 等）同步 ----------
+
+    def _curr_cid(self, umo: str) -> str:
+        """同步读内核该 umo 的 conversation_id；拿不到返回空串。
+
+        接口可能不存在、也可能签名不同，全部 getattr 兜底：
+        失败只意味着「不切换会话」，绝不能影响消息收发。
+        """
+        manager = getattr(self.context, "conversation_manager", None)
+        getter = getattr(manager, "get_curr_conversation_id", None) if manager else None
+        if not callable(getter):
+            return ""
+        try:
+            try:
+                value = getter(umo)
+            except TypeError:
+                value = getter(umo=umo)
+        except Exception:  # noqa: BLE001
+            return ""
+        if asyncio.iscoroutine(value):
+            value.close()
+            return ""
+        return str(value or "")
+
+    async def _curr_cid_async(self, umo: str) -> str:
+        manager = getattr(self.context, "conversation_manager", None)
+        getter = getattr(manager, "get_curr_conversation_id", None) if manager else None
+        if not callable(getter):
+            return ""
+        try:
+            try:
+                value = getter(umo)
+            except TypeError:
+                value = getter(umo=umo)
+            if asyncio.iscoroutine(value):
+                value = await value
+        except Exception:  # noqa: BLE001
+            return ""
+        return str(value or "")
+
+    async def maybe_switch_conv(
+        self, uid: str, conv: str, msg_id: str, umo: str, message: Any
+    ) -> None:
+        """内核 cid 变了（典型是 /new）就给 Web 端换一条会话。
+
+        判定只用 cid 是否真的变化，不看回复文本、不看时间差。
+        """
+        if not msg_id or msg_id in self._cid_checked:
+            return
+        self._cid_checked.add(msg_id)
+        if len(self._cid_checked) > 4096:  # 防止无限增长
+            self._cid_checked.clear()
+            self._cid_checked.add(msg_id)
+        cid = await self._curr_cid_async(umo)
+        if not cid:
+            return
+        prev = self._conv_cid.get(umo)
+        self._conv_cid[umo] = cid
+        if not prev or prev == cid:
+            return
+        try:
+            await self._spawn_new_conv(uid, conv, msg_id, message)
+        except Exception as exc:  # noqa: BLE001 - 换会话失败不影响这条回复
+            self.logger.warning(f"{LOG_PREFIX} 切换 Web 会话失败：{exc!r}")
+
+    async def _spawn_new_conv(self, uid: str, old_conv: str, msg_id: str, message: Any) -> None:
+        """为 uid 建一条新的 Web 会话，并把这次的回执也放进去。"""
+        new_conv = f"c{int(time.time() * 1000):x}"
+        parts: list[dict[str, Any]] = []
+        try:
+            parts = await ev.parts_from_components(
+                list(getattr(message, "chain", None) or []) if message is not None else [],
+                self._materialize,
+            )
+        except Exception as exc:  # noqa: BLE001
+            self.logger.debug(f"{LOG_PREFIX} 回执转 parts 失败：{exc!r}")
+        if not parts:
+            # 指令没有可展示的回执时也要留一条，否则新会话没有消息，
+            # _conversations_sync 按 messages 聚合，侧栏里根本看不到它
+            parts = [{"type": "text", "text": NEW_CONV_TITLE}]
+        msg = await self.store.append(uid, new_conv, "bot", parts, msg_id or None)
+        self.broadcaster.publish([msg])
+        await self.store.ensure_title(uid, new_conv, NEW_CONV_TITLE)
+        self.logger.info(f"{LOG_PREFIX} 内核会话已切换，Web 新会话 {new_conv}（原 {old_conv}）")
+        self.broadcaster.publish_global(
+            "conv_switch",
+            {"uid": str(uid), "conv": new_conv, "old_conv": old_conv},
+        )
 
     def _current_model_name(self, umo: str = "") -> str:
         """尽量拿到当前会话配置里的模型名；拿不到就返回空串，前端不显示。"""
@@ -652,6 +753,19 @@ class WebChatBind(Star):
             )
         except Exception as exc:  # noqa: BLE001
             self.logger.debug(f"{LOG_PREFIX} 旁听 QQ 回复失败：{exc!r}")
+        # 用户在 QQ 侧执行 /new：共享同一个 umo，Web 端也要跟着换会话
+        try:
+            umo = event.unified_msg_origin
+            if umo and self._qq_links.get(str(event.get_sender_id() or "")):
+                await self.maybe_switch_conv(
+                    str(event.get_sender_id() or ""),
+                    qqs.conv_id(str(event.get_sender_id() or "")),
+                    str(getattr(getattr(event, "message_obj", None), "message_id", "") or ""),
+                    umo,
+                    event.get_result(),
+                )
+        except Exception as exc:  # noqa: BLE001
+            self.logger.debug(f"{LOG_PREFIX} QQ 侧会话切换同步失败：{exc!r}")
 
     @filter.on_llm_response()
     async def on_qq_llm_response(self, event: AstrMessageEvent, response: Any) -> None:

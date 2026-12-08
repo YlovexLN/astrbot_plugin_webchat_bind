@@ -231,6 +231,11 @@ export function useChat() {
     onMessage: push,
     onDelta,
     onStreamEnd,
+    // 内核执行了 /new 之类：只切自己的会话，别的账号的通知忽略
+    onConvSwitch: (payload) => {
+      if (!payload.conv || (me?.uid && payload.uid !== me.uid)) return;
+      void openConversation(payload.conv);
+    },
     onUnauthorized: () => setMe(null),
   });
 

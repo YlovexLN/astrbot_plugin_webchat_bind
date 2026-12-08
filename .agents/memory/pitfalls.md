@@ -2,6 +2,13 @@
 
 > 从 `AGENTS.md` 拆出，避免主文件过长。改收发链路、打包或界面之前先扫一遍。
 
+- **绝不要预置 `event.is_wake` / `is_at_or_wake_command`**：内核 `WakingCheckStage` 用
+  `for wake_prefix in [] if is_wake else wake_prefixes` 决定是否剥离唤醒前缀。预置 True 会让整个剥离循环跳过，
+  `/new` 永远匹配不到 `new` 指令，被当成聊天交给模型（Web 端所有斜杠指令失效就是这么来的）。
+  交给内核判定：私聊分支会置位两者并顺手剥掉前缀。
+- **`/new` 只改内核 cid，插件 conv 不变**：发送后用 `conversation_manager.get_curr_conversation_id(umo)`
+  比对 `_conv_cid`，真变了才新建 Web 会话。新会话必须写一条消息，否则 `_conversations_sync` 按 messages
+  聚合，侧栏里看不到它。切换通知走 `broadcaster.publish_global('conv_switch')`（按 conv 订阅的 SSE 收不到）。
 - **`AstrMessageEvent.send_streaming` 在基类里是空实现**，平台适配器要自己覆盖；覆盖后仍应调用基类（要做存在性判断，基类实现变化不该让插件崩）。
 - **内核用 `event.get_platform_name() == "webchat"` 决定是否下发 `agent_stats` 与结构化 `tool_call`**。本插件平台名是 `webchat_bind`，所以在单次调用内部临时伪装平台名，`finally` 恢复。umo / sender 不受影响。
 - **流式与合并是两套逻辑**：流式增量只推 SSE 不落库，终态落一条；非流式仍按 <1200ms 合并。
