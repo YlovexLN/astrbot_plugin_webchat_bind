@@ -65,6 +65,14 @@ python scripts/check_schema.py   # 必跑：类型写错插件会直接加载失
 python scripts/pack.py           # 产出 dist/astrbot_plugin_webchat_bind-v<版本>.zip
 ```
 
+## 测试与临时文件（硬规则）
+
+- 测试代码、脚本、fixture、截图、日志、浏览器 profile、下载物**只能生成在项目根目录内**；
+  临时产物统一放 `tests/.tmp/`，禁止写到 `%TEMP%`、用户目录、其它项目或项目外。
+- 每轮测试/任务结束必须清理 `tests/.tmp/`、一次性脚本与不再使用的产物；
+  多次复用的测试放 `tests/` 保留，并在 `tests/README.md` 记录用法。
+- 发现项目外遗留的测试产物要主动清理；只有可复用测试才迁入 `tests/`。
+
 ## 别踩的坑（摘要）
 
 完整清单见 [`.agents/memory/pitfalls.md`](./.agents/memory/pitfalls.md)，下面是最容易踩的几条：

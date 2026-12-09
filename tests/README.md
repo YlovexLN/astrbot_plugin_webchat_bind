@@ -1,0 +1,28 @@
+# 测试
+
+本目录只放**可复用**测试；所有测试生成物必须留在项目内。
+
+## 规则
+
+- 测试代码、fixture、截图、日志、Chrome profile、下载物只能生成在项目根目录内；
+- 临时产物统一放 `tests/.tmp/`（已 gitignore），测试结束自动清理；
+- 一次性脚本用完就删；可复用测试放本目录，并在本文件记录；
+- 不得写到 `%TEMP%`、用户目录、其它项目或项目外。
+
+## 测试
+
+### `test_token_detail.mjs`
+
+验证消息底部只显示总 token、悬浮窗保留输入/输出明细。
+
+```bash
+# 需要先构建前端（web/ 由 Vite 产出）
+cd frontend && npm run build && cd ..
+
+node tests/test_token_detail.mjs
+```
+
+- 需要本机 Chrome；路径可用 `WCB_CHROME` 覆盖。
+- 使用临时 mock 后端，端口 6371 / 9381。
+- Chrome profile 位于 `tests/.tmp/chrome-tokendetail`，结束后自动删除。
+- 本脚本不写任何项目外文件。

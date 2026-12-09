@@ -14,6 +14,10 @@ __pycache__/
 scripts/
 assets/source/
 
+# 测试临时产物（只允许 tests/.tmp）
+tests/.tmp/
+tests/artifacts/
+
 # 构建缓存
 .vite/
 frontend/.vite/
