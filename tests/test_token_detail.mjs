@@ -18,7 +18,7 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname;
   const conv = url.searchParams.get('conv') || CONV;
   if (p === '/api/me') return sendJson(res, 200, { uid: UID, name: '测试用户', account: 'alice', persona_id: 'p', persona_name: '测试人格', umo: 'webchat_bind:FriendMessage:webchat_bind!' + UID + '!' + conv, source: 'web' });
-  if (p === '/api/config') return sendJson(res, 200, { max_upload_mb: 16, platform: 'webchat_bind', version: '0.1.1' });
+  if (p === '/api/config') return sendJson(res, 200, { max_upload_mb: 16, platform: 'webchat_bind', version: '0.1.2' });
   if (p === '/api/conversations') return sendJson(res, 200, { items: [{ conv: CONV, last_seq: 2, ts: Date.now(), role: 'bot', preview: '你好呀', title: '', source: 'web' }] });
   if (p === '/api/messages') return sendJson(res, 200, { items: msgs, has_more: false });
   if (p === '/api/commands') return sendJson(res, 200, { items: [] });
@@ -58,6 +58,7 @@ async function main() {
     check('meta shows total only', meta.includes('0.038M'), meta);
     check('meta has no input label', !meta.includes('入'), meta);
     check('meta has no output label', !meta.includes('出'), meta);
+    check('info toggle ready', await waitFor("document.querySelector('[data-testid=info-toggle]')", 5000));
 
     await evalJs("document.querySelector('[data-testid=info-toggle]').click()");
     check('popover opens', await waitFor("document.querySelector('[popover]')", 5000));

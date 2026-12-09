@@ -33,6 +33,8 @@ _EXT_BY_MIME = {
     "image/gif": "gif",
     "image/webp": "webp",
     "image/bmp": "bmp",
+    "image/avif": "avif",
+    "image/x-icon": "ico",
     "audio/mpeg": "mp3",
     "audio/mp3": "mp3",
     "audio/wav": "wav",
@@ -51,7 +53,10 @@ _MIME_BY_EXT = {
     "gif": "image/gif",
     "webp": "image/webp",
     "bmp": "image/bmp",
+    "avif": "image/avif",
+    "ico": "image/x-icon",
     "mp3": "audio/mpeg",
+    "flac": "audio/flac",
     "wav": "audio/wav",
     "ogg": "audio/ogg",
     "opus": "audio/opus",
@@ -59,6 +64,45 @@ _MIME_BY_EXT = {
     "aac": "audio/aac",
     "m4a": "audio/mp4",
 }
+
+def sniff_media_mime(data: bytes) -> str:
+    """从文件魔数识别图片/音频类型；识别不了返回空串。
+
+    上游 Image 组件经常只给裸 base64（没有 data URL 的 MIME），
+    这里兜底，避免历史 .bin 与新建媒体都按 application/octet-stream 下载。
+    """
+    if not data:
+        return ""
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if data[:6] in (b"GIF87a", b"GIF89a"):
+        return "image/gif"
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    if data.startswith(b"BM"):
+        return "image/bmp"
+    if data[:4] in (b"\x00\x00\x01\x00", b"\x00\x00\x02\x00"):
+        return "image/x-icon"
+    if len(data) >= 12 and data[4:8] == b"ftyp":
+        brand = data[8:12]
+        if brand in (b"avif", b"avis"):
+            return "image/avif"
+        if brand in (b"M4A ", b"mp42", b"isom", b"iso2"):
+            return "audio/mp4"
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WAVE":
+        return "audio/wav"
+    if data.startswith(b"ID3") or data[:2] in (b"\xff\xfb", b"\xff\xf3", b"\xff\xf2"):
+        return "audio/mpeg"
+    if data.startswith(b"OggS"):
+        return "audio/ogg"
+    if data.startswith(b"#!AMR"):
+        return "audio/amr"
+    if data[:4] == b"fLaC":
+        return "audio/flac"
+    return ""
+
 
 # 每条一个 execute：sqlite3 一次只能执行一条语句
 _SCHEMA = (
@@ -597,6 +641,10 @@ class Store:
 
     async def save_media(self, data: bytes, mime: str = "") -> dict[str, str]:
         mime = (mime or "").split(";")[0].strip().lower()
+        if not mime or mime not in _EXT_BY_MIME:
+            sniffed = sniff_media_mime(data)
+            if sniffed:
+                mime = sniffed
         ext = _EXT_BY_MIME.get(mime, "")
         if not ext:
             ext = "bin"
@@ -615,7 +663,12 @@ class Store:
         except OSError:
             return None
         ext = safe.rsplit(".", 1)[-1].lower()
-        return data, _MIME_BY_EXT.get(ext, "application/octet-stream")
+        mime = _MIME_BY_EXT.get(ext, "application/octet-stream")
+        if mime == "application/octet-stream":
+            sniffed = sniff_media_mime(data)
+            if sniffed:
+                mime = sniffed
+        return data, mime
 
     async def delete_media(self, media_id: str) -> None:
         safe = Path(media_id).name

@@ -20,7 +20,7 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname;
   const conv = url.searchParams.get('conv') || CONV;
   if (p === '/api/me') return sendJson(res, 200, { uid: UID, name: '测试用户', account: 'alice', persona_id: 'p', persona_name: '测试人格', umo: 'webchat_bind:FriendMessage:webchat_bind!' + UID + '!' + conv, source: 'web' });
-  if (p === '/api/config') return sendJson(res, 200, { max_upload_mb: 16, platform: 'webchat_bind', version: '0.1.1' });
+  if (p === '/api/config') return sendJson(res, 200, { max_upload_mb: 16, platform: 'webchat_bind', version: '0.1.2' });
   if (p === '/api/conversations') return sendJson(res, 200, { items: [{ conv: CONV, last_seq: 0, ts: Date.now(), role: 'bot', preview: '', title: '', source: 'web' }] });
   if (p === '/api/messages' && req.method === 'GET') return sendJson(res, 200, { items: [], has_more: false });
   if (p === '/api/messages' && req.method === 'POST') { lastPost = await body(req); return sendJson(res, 200, { seq: 1, ts: Date.now() }); }

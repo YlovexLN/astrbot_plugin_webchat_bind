@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, Copy, Info, Pause, Play, Reply, Wrench } from 'lucide-react';
+import { Check, ChevronDown, Copy, Info, Pause, Play, Reply, Wrench, X } from 'lucide-react';
 import { formatTime, mediaUrl, type Message } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Markdown } from './Markdown';
@@ -33,27 +33,57 @@ function formatInt(n?: number): string {
  */
 function MessageImage({ mediaId, alt = '图片' }: { mediaId: string; alt?: string }) {
   const [sticker, setSticker] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const src = mediaUrl(mediaId);
   return (
-    <a href={mediaUrl(mediaId)} target="_blank" rel="noreferrer" className="block" title="点击查看原图">
-      <img
-        src={mediaUrl(mediaId)}
-        alt={alt}
-        loading="lazy"
-        data-testid="message-image"
-        data-sticker={sticker ? '1' : '0'}
-        onLoad={(e) => {
-          const w = e.currentTarget.naturalWidth;
-          const h = e.currentTarget.naturalHeight;
-          if (!w || !h) return;
-          const ratio = w / h;
-          setSticker(Math.max(w, h) <= 768 && ratio >= 0.6 && ratio <= 1.67);
+    <>
+      <button
+        type="button"
+        onClick={() => dialogRef.current?.showModal()}
+        className="block cursor-zoom-in"
+        aria-label="查看原图"
+        title="查看原图"
+      >
+        <img
+          src={src}
+          alt={alt}
+          loading="lazy"
+          data-testid="message-image"
+          data-sticker={sticker ? '1' : '0'}
+          onLoad={(e) => {
+            const w = e.currentTarget.naturalWidth;
+            const h = e.currentTarget.naturalHeight;
+            if (!w || !h) return;
+            const ratio = w / h;
+            setSticker(Math.max(w, h) <= 1024 && ratio >= 0.6 && ratio <= 1.67);
+          }}
+          className={cn(
+            'w-auto rounded-xl border border-border object-contain',
+            sticker ? 'max-h-32 max-w-[min(100%,10rem)]' : 'max-h-40 max-w-[min(100%,15rem)]',
+          )}
+        />
+      </button>
+      <dialog
+        ref={dialogRef}
+        data-testid="image-viewer"
+        aria-label="查看原图"
+        className="fixed inset-0 m-0 h-full w-full max-h-none max-w-none overflow-visible border-0 bg-transparent p-0 shadow-none backdrop:bg-black/70 open:flex items-center justify-center"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) e.currentTarget.close();
         }}
-        className={cn(
-          'w-auto rounded-xl border border-border object-contain',
-          sticker ? 'max-h-32 max-w-[min(100%,10rem)]' : 'max-h-40 max-w-[min(100%,15rem)]',
-        )}
-      />
-    </a>
+      >
+        <img src={src} alt={alt} className="max-h-[86vh] max-w-[88vw] rounded-xl object-contain" />
+        <button
+          type="button"
+          onClick={() => dialogRef.current?.close()}
+          className="fixed right-4 top-4 z-10 flex size-8 items-center justify-center rounded-full border border-border bg-background text-muted-foreground shadow-md transition-colors hover:text-foreground focus-visible:outline-none focus-visible:text-foreground"
+          aria-label="关闭"
+          title="关闭"
+        >
+          <X className="size-4" strokeWidth={2} />
+        </button>
+      </dialog>
+    </>
   );
 }
 

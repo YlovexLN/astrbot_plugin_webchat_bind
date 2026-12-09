@@ -32,7 +32,16 @@ node tests/test_message_images.mjs
 ```
 
 - 使用 mock 后端返回 512×512 表情包与 1200×800 普通图；
-- 断言表情包 ≤160×128、普通图 ≤240×160、两种视口无横向溢出。
+- 断言表情包 ≤160×128、普通图 ≤240×160、两种视口无横向溢出；
+- 点击缩略图打开 `image-viewer`，关闭按钮 / Esc / 点遮罩三种方式都能关闭。
+
+### `test_media_types.py`
+
+验证空 MIME 图片落盘扩展名/MIME 正确，以及历史 `.bin` 文件读取时自动嗅探。
+
+```bash
+python tests/test_media_types.py
+```
 
 ### `test_image_ingest.py`
 

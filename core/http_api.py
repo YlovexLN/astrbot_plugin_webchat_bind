@@ -729,6 +729,11 @@ class WebApi:
         data, mime = hit
         resp = web.Response(body=data, content_type=mime)
         resp.headers["Cache-Control"] = "private, max-age=86400"
+        resp.headers["X-Content-Type-Options"] = "nosniff"
+        if mime.startswith(("image/", "audio/")):
+            resp.headers["Content-Disposition"] = "inline"
+        else:
+            resp.headers["Content-Disposition"] = "attachment"
         return resp
 
     # ---------- 静态资源 ----------
