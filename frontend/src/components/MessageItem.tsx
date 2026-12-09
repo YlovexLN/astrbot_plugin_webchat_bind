@@ -260,6 +260,12 @@ export function MessageItem({
     if (typeof usage.total === 'number' && usage.total > 0) {
       infoRows.push({ label: '总计 Token', value: formatInt(usage.total) });
     }
+    if (typeof usage.cached === 'number') infoRows.push({ label: '输入（缓存）', value: formatInt(usage.cached) });
+    if (typeof usage.other === 'number') infoRows.push({ label: '输入（其他）', value: formatInt(usage.other) });
+    if (typeof usage.cached !== 'number' && typeof usage.other !== 'number' && typeof usage.input === 'number') {
+      infoRows.push({ label: '输入 Token', value: formatInt(usage.input) });
+    }
+    if (typeof usage.output === 'number') infoRows.push({ label: '输出 Token', value: formatInt(usage.output) });
     if (usage.first_token) infoRows.push({ label: '首字时间', value: `${usage.first_token}s` });
     if (usage.duration) infoRows.push({ label: '耗时', value: `${usage.duration}s` });
   }
