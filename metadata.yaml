@@ -5,7 +5,7 @@ desc: >-
   提供一个独立的 Web 聊天界面，不依赖 AstrBot 自带 WebUI。用户通过账号密码登录，
   登录身份绑定到指定 QQ 号，因此与 QQ 端共享同一份人设、长期记忆和技能。
   自带会话历史、图片语音收发、SSE 实时推送与 PWA 支持。
-version: 0.0.7
+version: 0.0.8
 author: YlovexLN
 repo: https://github.com/YlovexLN/astrbot_plugin_webchat_bind
 astrbot_version: ">=4.30"
