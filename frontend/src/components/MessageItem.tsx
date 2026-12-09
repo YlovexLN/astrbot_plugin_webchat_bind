@@ -25,6 +25,38 @@ function formatInt(n?: number): string {
   return (Number(n) || 0).toLocaleString('en-US');
 }
 
+/**
+ * 消息里的图片：按自然尺寸区分表情包与普通图。
+ * - 方形/近方形小图（最大边 ≤ 768）：按表情包缩到 128px 高 / 160px 宽；
+ * - 其它图片：最高 320px，避免大图撑爆气泡。
+ * 只设 max，不放大；点击仍打开原图。
+ */
+function MessageImage({ mediaId, alt = '图片' }: { mediaId: string; alt?: string }) {
+  const [sticker, setSticker] = useState(false);
+  return (
+    <a href={mediaUrl(mediaId)} target="_blank" rel="noreferrer" className="block" title="点击查看原图">
+      <img
+        src={mediaUrl(mediaId)}
+        alt={alt}
+        loading="lazy"
+        data-testid="message-image"
+        data-sticker={sticker ? '1' : '0'}
+        onLoad={(e) => {
+          const w = e.currentTarget.naturalWidth;
+          const h = e.currentTarget.naturalHeight;
+          if (!w || !h) return;
+          const ratio = w / h;
+          setSticker(Math.max(w, h) <= 768 && ratio >= 0.6 && ratio <= 1.67);
+        }}
+        className={cn(
+          'w-auto rounded-xl border border-border object-contain',
+          sticker ? 'max-h-32 max-w-[min(100%,10rem)]' : 'max-h-40 max-w-[min(100%,15rem)]',
+        )}
+      />
+    </a>
+  );
+}
+
 /** 运行时长的小文案：数字照常显示，语气活泼一点 */
 function runLabelFor(sec?: number | null): string {
   const s = Number(sec || 0);
@@ -382,14 +414,7 @@ export function MessageItem({
         )}
 
         {images.map((img) => (
-          <a key={img.media_id} href={mediaUrl(img.media_id)} target="_blank" rel="noreferrer" className="block">
-            <img
-              src={mediaUrl(img.media_id)}
-              alt="图片"
-              loading="lazy"
-              className="max-h-[min(60vh,26rem)] w-auto max-w-full rounded-xl border border-border object-contain"
-            />
-          </a>
+          <MessageImage key={img.media_id} mediaId={img.media_id} />
         ))}
 
         {records.map((rec) => (

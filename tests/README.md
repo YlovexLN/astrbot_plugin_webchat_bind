@@ -23,6 +23,17 @@ node tests/test_image_send.mjs
 - 使用临时 mock 后端，端口 6381 / 9391。
 - 覆盖：缩略图有真实像素、POST 带 images、无 randomUUID 时回退仍可发送。
 
+### `test_message_images.mjs`
+
+验证消息气泡里的表情包与普通图片尺寸上限（1280 桌面 + 390 手机）。
+
+```bash
+node tests/test_message_images.mjs
+```
+
+- 使用 mock 后端返回 512×512 表情包与 1200×800 普通图；
+- 断言表情包 ≤160×128、普通图 ≤240×160、两种视口无横向溢出。
+
 ### `test_image_ingest.py`
 
 验证后端 data URL 落盘、注入路径与事件的 Image 组件。
