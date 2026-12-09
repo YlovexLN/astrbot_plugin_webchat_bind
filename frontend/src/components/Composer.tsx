@@ -83,6 +83,20 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
     if (taRef.current) taRef.current.style.height = 'auto';
   }
 
+  // crypto.randomUUID 只在 HTTPS/localhost 可用；局域网 HTTP 下会直接抛异常，
+  // 导致粘贴/上传在生成附件 id 时静默失败。这里给一个非安全上下文回退。
+  function newAttachmentId(): string {
+    const c = typeof globalThis !== 'undefined' ? globalThis.crypto : undefined;
+    if (c && typeof c.randomUUID === 'function') {
+      try {
+        return c.randomUUID();
+      } catch {
+        /* 非安全上下文可能直接抛错，走回退 */
+      }
+    }
+    return `a${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+  }
+
   function readAsDataUrl(file: File): Promise<string> {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -163,7 +177,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
         break;
       }
       next.push({
-        id: crypto.randomUUID(),
+        id: newAttachmentId(),
         kind: isImage ? 'image' : 'record',
         name: file.name || (isImage ? '图片' : '语音'),
         dataUrl: await readAsDataUrl(file),
@@ -243,31 +257,6 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
           </div>
         )}
 
-        {attachments.length > 0 && (
-          <div className="mb-2 flex flex-wrap gap-2">
-            {attachments.map((item) => (
-              <div key={item.id} className="relative rounded-lg border border-border bg-card p-1">
-                {item.kind === 'image' ? (
-                  <img src={item.dataUrl} alt={item.name} className="size-16 rounded object-cover" />
-                ) : (
-                  <div className="flex h-16 w-24 items-center justify-center gap-1.5 px-2 text-xs text-muted-foreground">
-                    <PlayTiny />
-                    语音
-                  </div>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setAttachments((prev) => prev.filter((a) => a.id !== item.id))}
-                  className="absolute -top-1.5 -right-1.5 flex size-4 items-center justify-center rounded-full border border-border bg-background text-muted-foreground hover:text-foreground"
-                  aria-label="移除附件"
-                >
-                  <X className="size-2" strokeWidth={3} />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-
         {error && (
           <p className="mb-2 text-xs text-destructive" role="alert">
             {error}
@@ -288,11 +277,37 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             <CommandsMenu query={menuQuery} active={menuActive} onPick={pickCommand} />
           </div>
         <div
+          data-testid="composer-card"
           className={cn(
-            'flex items-end gap-2 rounded-2xl border border-border bg-card px-2.5 py-2 shadow-[var(--shadow-1)] transition-[color,box-shadow,border-color]',
+            'rounded-2xl border border-border bg-card px-2.5 py-2 shadow-[var(--shadow-1)] transition-[color,box-shadow,border-color]',
             'focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/15',
           )}
         >
+          {attachments.length > 0 && (
+            <div className="mb-2 flex flex-wrap gap-2">
+              {attachments.map((item) => (
+                <div key={item.id} className="relative rounded-lg border border-border bg-card p-1">
+                  {item.kind === 'image' ? (
+                    <img src={item.dataUrl} alt={item.name} className="size-16 rounded object-cover" />
+                  ) : (
+                    <div className="flex h-16 w-24 items-center justify-center gap-1.5 px-2 text-xs text-muted-foreground">
+                      <PlayTiny />
+                      语音
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setAttachments((prev) => prev.filter((a) => a.id !== item.id))}
+                    className="absolute -top-1.5 -right-1.5 flex size-4 items-center justify-center rounded-full border border-border bg-background text-muted-foreground hover:text-foreground"
+                    aria-label="移除附件"
+                  >
+                    <X className="size-2" strokeWidth={3} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="flex items-end gap-2">
           <Button
             type="button"
             variant="ghost"
@@ -349,6 +364,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
           >
             <SendHorizontal className="size-4" strokeWidth={1.8} />
           </Button>
+          </div>
         </div>
         </div>
       </div>

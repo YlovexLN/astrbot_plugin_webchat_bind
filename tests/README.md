@@ -11,6 +11,26 @@
 
 ## 测试
 
+### `test_image_send.mjs`
+
+验证粘贴/上传图片的缩略图与发送 body；包含 `crypto.randomUUID` 不存在（局域网 HTTP）场景。
+
+```bash
+node tests/test_image_send.mjs
+```
+
+- 需要本机 Chrome；路径可用 `WCB_CHROME` 覆盖。
+- 使用临时 mock 后端，端口 6381 / 9391。
+- 覆盖：缩略图有真实像素、POST 带 images、无 randomUUID 时回退仍可发送。
+
+### `test_image_ingest.py`
+
+验证后端 data URL 落盘、注入路径与事件的 Image 组件。
+
+```bash
+python tests/test_image_ingest.py
+```
+
 ### `test_token_detail.mjs`
 
 验证消息底部只显示总 token、悬浮窗保留输入/输出明细。
