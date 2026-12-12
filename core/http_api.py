@@ -585,7 +585,13 @@ class WebApi:
                 quoted = await self.store.history(conv, quote_seq + 1, 1)
                 target = next((m for m in quoted if m["seq"] == quote_seq), None)
                 if target:
-                    prefix = self._quote_prefix(target)
+                    selected = quote.get("selectedText")
+                    excerpt = selected.strip()[:4000] if isinstance(selected, str) else ""
+                    prefix = (
+                        f"（引用 对方：{excerpt}）\n"
+                        if excerpt and target.get("role") == "bot"
+                        else self._quote_prefix(target)
+                    )
                     if prefix:
                         pipeline_text = prefix + text
 

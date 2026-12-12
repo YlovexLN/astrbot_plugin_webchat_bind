@@ -28,7 +28,7 @@ export function Thread({
   const scroller = useRef<HTMLDivElement | null>(null);
   const content = useRef<HTMLDivElement | null>(null);
   const composer = useRef<ComposerHandle | null>(null);
-  const [quote, setQuote] = useState<{ seq: number; text: string } | null>(null);
+  const [quote, setQuote] = useState<{ seq: number; text: string; selectedText?: string } | null>(null);
   const [atBottom, setAtBottom] = useState(true);
   // 跟随逻辑跑在 ResizeObserver / 滚动回调里，要拿最新值，所以另存一份 ref
   const atBottomRef = useRef(true);
@@ -119,7 +119,7 @@ export function Thread({
     // 发出问题就意味着「我要看这条回复」：无条件进入跟随模式，
     // 否则手机上键盘收起/视口变化留下的几十像素偏差会把它挡在 80px 阈值外。
     markAtBottom(true);
-    await chat.send(text, { quote: q ? { seq: q.seq } : undefined, ...media });
+    await chat.send(text, { quote: q ? { seq: q.seq, selectedText: q.selectedText } : undefined, ...media });
     requestAnimationFrame(() => scrollToBottom());
   }
 
@@ -195,15 +195,14 @@ export function Thread({
       </header>
 
       <div className="chat-surface relative min-h-0 flex-1">
-        {onCreateThread && (
-          <SelectionPopup
-            containerRef={scroller}
-            onCreate={(args) => {
-              window.getSelection()?.removeAllRanges();
-              onCreateThread(args);
-            }}
-          />
-        )}
+        <SelectionPopup
+          containerRef={scroller}
+          onCreate={onCreateThread}
+          onQuote={({ seq, selectedText }) => {
+            setQuote({ seq, text: selectedText, selectedText });
+            composer.current?.focus();
+          }}
+        />
         <div
           ref={scroller}
           onScroll={() => void handleScroll()}

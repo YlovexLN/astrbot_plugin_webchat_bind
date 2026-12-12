@@ -35,6 +35,14 @@ node tests/test_message_images.mjs
 - 断言表情包 ≤160×128、普通图 ≤240×160、两种视口无横向溢出；
 - 点击缩略图打开 `image-viewer`，关闭按钮 / Esc / 点遮罩三种方式都能关闭。
 
+### `test_quote_context.py`
+
+验证引用选段真的进入模型上下文：调用真实 `h_post_message`，断言注入 pipeline 的文本含选段原文，气泡只留用户原话。
+
+```bash
+python tests/test_quote_context.py
+```
+
 ### `test_media_types.py`
 
 验证空 MIME 图片落盘扩展名/MIME 正确，以及历史 `.bin` 文件读取时自动嗅探。

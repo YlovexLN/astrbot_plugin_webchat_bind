@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { GitBranch } from 'lucide-react';
+import { GitBranch, Quote } from 'lucide-react';
 
 /**
  * 选中 AI 回答里的文字后，在选区上方浮出「在新分支中追问」。
@@ -8,9 +8,11 @@ import { GitBranch } from 'lucide-react';
 export function SelectionPopup({
   containerRef,
   onCreate,
+  onQuote,
 }: {
   containerRef: React.RefObject<HTMLElement | null>;
-  onCreate: (args: { seq: number; selectedText: string }) => void;
+  onCreate?: (args: { seq: number; selectedText: string }) => void;
+  onQuote: (args: { seq: number; selectedText: string }) => void;
 }) {
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const selectedRef = useRef<{ seq: number; text: string } | null>(null);
@@ -59,11 +61,10 @@ export function SelectionPopup({
         }
         const rects = sel.getRangeAt(0).getClientRects();
         const rect = rects[rects.length - 1] ?? sel.getRangeAt(0).getBoundingClientRect();
-        const host = container.getBoundingClientRect();
         selectedRef.current = { seq, text: text.slice(0, 4000) };
         const box = container.getBoundingClientRect();
         setPos({
-          x: Math.min(Math.max(rect.left + rect.width / 2 - box.left, 70), box.width - 70),
+          x: Math.min(Math.max(rect.left + rect.width / 2 - box.left, 120), Math.max(120, box.width - 120)),
           y: Math.max(rect.top - box.top - 10, 8),
         });
       });
@@ -86,23 +87,33 @@ export function SelectionPopup({
 
   if (!pos) return null;
 
+  function choose(action: typeof onQuote) {
+    const picked = selectedRef.current;
+    window.getSelection()?.removeAllRanges();
+    hide();
+    if (picked) action({ seq: picked.seq, selectedText: picked.text });
+  }
+
+  const buttonClass = 'flex items-center gap-1.5 rounded-md px-2 py-1.5 hover:bg-accent focus-visible:outline-ring';
   return (
-    <button
-      type="button"
+    <div
       data-selection-popup
+      role="group"
+      aria-label="选段操作"
       onMouseDown={(e) => e.preventDefault()}
-      onClick={(e) => {
-        e.stopPropagation();
-        const picked = selectedRef.current;
-        window.getSelection()?.removeAllRanges();
-        hide();
-        if (picked) onCreate({ seq: picked.seq, selectedText: picked.text });
-      }}
       style={{ left: pos.x, top: pos.y, transform: 'translate(-50%, -100%)' }}
-      className="pop-in absolute z-20 flex items-center gap-1.5 rounded-lg border border-border bg-popover px-2.5 py-1.5 text-[0.6875rem] whitespace-nowrap text-popover-foreground shadow-md hover:bg-accent"
+      className="pop-in absolute z-20 flex items-center rounded-lg border border-border bg-popover p-1 text-[0.6875rem] whitespace-nowrap text-popover-foreground shadow-md"
     >
-      <GitBranch className="size-3" strokeWidth={1.9} />
-      在新分支中追问
-    </button>
+      <button type="button" className={buttonClass} onClick={() => choose(onQuote)}>
+        <Quote className="size-3" aria-hidden="true" />
+        引用选段
+      </button>
+      {onCreate && (
+        <button type="button" className={buttonClass} onClick={() => choose(onCreate)}>
+          <GitBranch className="size-3" aria-hidden="true" />
+          在新分支中追问
+        </button>
+      )}
+    </div>
   );
 }

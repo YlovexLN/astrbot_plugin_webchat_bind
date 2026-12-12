@@ -120,7 +120,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return (await res.json()) as T;
 }
 
-export type SendOptions = { quote?: { seq: number }; images?: string[]; records?: string[] };
+export type SendOptions = { quote?: { seq: number; selectedText?: string }; images?: string[]; records?: string[] };
 
 export const api = {
   me: (conv?: string) => request<Me>(conv ? `/api/me?conv=${encodeURIComponent(conv)}` : '/api/me'),
